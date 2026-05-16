@@ -1,0 +1,981 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GunVest ðŸ’° Portfolio Command Center</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.5.0/Recharts.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet"/>
+<style>
+  :root{--bg:#0a0e1a;--card:#111827;--card2:#1a2235;--border:#1e2d45;--accent:#3b82f6;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;--text:#e2e8f0;--muted:#6b7280;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;}
+  .card2{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:.75rem;}
+  .green{color:var(--green)!important;} .red{color:var(--red)!important;} .yellow{color:var(--yellow)!important;} .muted{color:var(--muted)!important;}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;}
+  .badge-green{background:#064e3b;color:#6ee7b7;} .badge-red{background:#7f1d1d;color:#fca5a5;} .badge-yellow{background:#78350f;color:#fde68a;} .badge-blue{background:#1e3a5f;color:#93c5fd;} .badge-purple{background:#3b0764;color:#d8b4fe;}
+  .btn{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;}
+  .btn-primary{background:var(--accent);color:white;} .btn-primary:hover{background:#2563eb;}
+  .btn-danger{background:#7f1d1d;color:#fca5a5;} .btn-danger:hover{background:#991b1b;}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);} .btn-ghost:hover{color:var(--text);border-color:var(--accent);}
+  .btn-sm{padding:4px 10px;font-size:12px;}
+  nav-item{cursor:pointer;}
+  input,select,textarea{background:#0d1526;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;width:100%;outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{color:var(--muted);font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
+  td{padding:10px 12px;border-bottom:1px solid #0f1929;}
+  tr:hover td{background:#0f1929;}
+  .sparkline{height:40px;}
+  .score-bar{height:8px;border-radius:4px;background:#1e2d45;overflow:hidden;}
+  .score-fill{height:100%;border-radius:4px;transition:width .3s;}
+  ::-webkit-scrollbar{width:6px;height:6px;} ::-webkit-scrollbar-track{background:#0a0e1a;} ::-webkit-scrollbar-thumb{background:#1e2d45;border-radius:3px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:center;justify-content:center;}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+  .pulse{animation:pulse 2s infinite;} @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+  .trend-up::before{content:'â–² ';color:var(--green);} .trend-down::before{content:'â–¼ ';color:var(--red);}
+  .sidebar{width:220px;min-height:100vh;background:#080d17;border-right:1px solid var(--border);display:flex;flex-direction:column;}
+  .nav-link{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-radius:8px;margin:2px 8px;font-size:13px;color:var(--muted);transition:all .15s;}
+  .nav-link:hover{background:var(--card2);color:var(--text);}
+  .nav-link.active{background:var(--card2);color:var(--accent);border-left:3px solid var(--accent);}
+  .main{flex:1;overflow-y:auto;padding:1.5rem;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
+  @media(max-width:900px){.grid-4{grid-template-columns:1fr 1fr;}.grid-3{grid-template-columns:1fr 1fr;}.grid-2{grid-template-columns:1fr;}.sidebar{width:60px;}.sidebar .nav-label{display:none;}.nav-link{justify-content:center;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState, useEffect, useCallback, useRef, useMemo } = React;
+const { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadialBarChart, RadialBar } = Recharts;
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CONFIG
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+const API = 'http://localhost:3001/api';
+const fmt = (n, d=2) => n == null ? 'â€”' : Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtUSD = (n) => n == null ? 'â€”' : '$' + fmt(n, 2);
+const fmtPct = (n) => n == null ? 'â€”' : (n >= 0 ? '+' : '') + fmt(n, 2) + '%';
+const fmtK = (n) => n >= 1e6 ? '$' + fmt(n/1e6,2)+'M' : n >= 1e3 ? '$' + fmt(n/1e3,1)+'K' : fmtUSD(n);
+const clr = (n) => n >= 0 ? '#10b981' : '#ef4444';
+const COLORS = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#f97316'];
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// API HOOKS
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function useApi(endpoint, deps=[], interval=0) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const fetch_ = useCallback(async () => {
+    try {
+      const r = await fetch(API + endpoint);
+      if (!r.ok) throw new Error(r.statusText);
+      const d = await r.json();
+      setData(d); setError(null);
+    } catch(e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [endpoint]);
+  useEffect(() => { fetch_(); if (interval) { const t = setInterval(fetch_, interval*1000); return ()=>clearInterval(t); } }, [fetch_,...deps]);
+  return { data, loading, error, refetch: fetch_ };
+}
+
+async function apiPost(endpoint, body) {
+  const r = await fetch(API + endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error || r.statusText); }
+  return r.json();
+}
+async function apiPut(endpoint, body) {
+  const r = await fetch(API + endpoint, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error || r.statusText); }
+  return r.json();
+}
+async function apiDelete(endpoint) {
+  const r = await fetch(API + endpoint, { method:'DELETE' });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error || r.statusText); }
+  return r.json();
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// SHARED COMPONENTS
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function Loader() {
+  return React.createElement('div', {style:{display:'flex',alignItems:'center',justifyContent:'center',padding:'3rem',color:'#6b7280'}},
+    React.createElement('div', {style:{textAlign:'center'}},
+      React.createElement('div', {className:'pulse', style:{fontSize:'24px',marginBottom:'8px'}}, 'âŸ³'),
+      React.createElement('div', {style:{fontSize:'13px'}}, 'Loading...')
+    )
+  );
+}
+
+function KpiCard({label, value, sub, subColor, icon, onClick}) {
+  return React.createElement('div', {className:'card', style:{cursor:onClick?'pointer':'default'}, onClick},
+    React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}},
+      React.createElement('div', null,
+        React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:'4px'}}, label),
+        React.createElement('div', {style:{fontSize:'22px',fontWeight:'700',letterSpacing:'-0.5px'}}, value),
+        sub && React.createElement('div', {style:{fontSize:'12px',color:subColor||'#6b7280',marginTop:'4px'}}, sub)
+      ),
+      icon && React.createElement('div', {style:{fontSize:'24px',opacity:.7}}, icon)
+    )
+  );
+}
+
+function Badge({type='blue',children}) {
+  return React.createElement('span', {className:`badge badge-${type}`}, children);
+}
+
+function Modal({title, onClose, children}) {
+  return React.createElement('div', {className:'modal-overlay', onClick:e=>e.target===e.currentTarget&&onClose()},
+    React.createElement('div', {className:'modal'},
+      React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}},
+        React.createElement('h3', {style:{fontWeight:'700',fontSize:'16px'}}, title),
+        React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:onClose}, 'âœ•')
+      ),
+      children
+    )
+  );
+}
+
+function SentimentBar({score, label}) {
+  const pct = Math.max(0, Math.min(100, (score+1)*50));
+  const color = score > 0.3 ? '#10b981' : score < -0.3 ? '#ef4444' : '#f59e0b';
+  return React.createElement('div', {style:{marginBottom:'6px'}},
+    React.createElement('div', {style:{display:'flex',justifyContent:'space-between',fontSize:'11px',marginBottom:'3px'}},
+      React.createElement('span', {style:{color:'#9ca3af'}}, label),
+      React.createElement('span', {style:{color}}, fmt(score,2))
+    ),
+    React.createElement('div', {className:'score-bar'},
+      React.createElement('div', {className:'score-fill', style:{width:pct+'%', background:color}})
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: OVERVIEW
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function OverviewPage() {
+  const {data:port, loading:pLoad} = useApi('/portfolio', [], 60);
+  const {data:market, loading:mLoad} = useApi('/market', [], 120);
+  const {data:health} = useApi('/portfolio/health', [], 300);
+  const {data:history} = useApi('/portfolio/history', []);
+
+  if (pLoad || mLoad) return React.createElement(Loader);
+
+  const positions = port?.positions || [];
+  const totalValue = port?.totalValue || 0;
+  const totalCost = port?.totalCost || 0;
+  const totalPL = totalValue - totalCost;
+  const totalPLPct = totalCost > 0 ? (totalPL/totalCost)*100 : 0;
+  const dailyPL = port?.dailyPL || 0;
+  const dailyPLPct = port?.dailyPLPct || 0;
+
+  // Build pie data
+  const pieData = positions.filter(p=>p.marketValue>0).map(p=>({name:p.ticker, value:p.marketValue}));
+
+  // Flags
+  const flags = health?.flags || [];
+
+  return React.createElement('div', null,
+    // Header
+    React.createElement('div', {style:{marginBottom:'1.5rem'}},
+      React.createElement('h1', {style:{fontSize:'24px',fontWeight:'800',letterSpacing:'-0.5px'}}, 'ðŸŽ¯ Portfolio Command Center'),
+      React.createElement('p', {style:{color:'#6b7280',fontSize:'13px',marginTop:'4px'}},
+        `Last updated: ${new Date().toLocaleTimeString()} Â· Target: $1,000,000 USD`)
+    ),
+
+    // Alerts
+    flags.length > 0 && React.createElement('div', {style:{marginBottom:'1rem'}},
+      flags.map((f,i) => React.createElement('div', {key:i, style:{background:'#7f1d1d22',border:'1px solid #7f1d1d',borderRadius:'8px',padding:'8px 14px',marginBottom:'6px',display:'flex',alignItems:'center',gap:'8px',fontSize:'13px'}},
+        React.createElement('span', null, 'âš ï¸'),
+        React.createElement('span', {style:{color:'#fca5a5'}}, f.message),
+        React.createElement('span', {className:'badge badge-red',style:{marginLeft:'auto'}}, f.type)
+      ))
+    ),
+
+    // KPI Row
+    React.createElement('div', {className:'grid-4', style:{marginBottom:'1rem'}},
+      React.createElement(KpiCard, {label:'Total Portfolio', value:fmtK(totalValue), sub:`${fmtPct(totalPLPct)} all-time`, subColor:clr(totalPLPct), icon:'ðŸ’¼'}),
+      React.createElement(KpiCard, {label:"Today's P/L", value:fmtUSD(dailyPL), sub:fmtPct(dailyPLPct), subColor:clr(dailyPLPct), icon:'ðŸ“ˆ'}),
+      React.createElement(KpiCard, {label:'Unrealized Gain', value:fmtUSD(totalPL), sub:`Cost: ${fmtK(totalCost)}`, icon:'ðŸ’Ž'}),
+      React.createElement(KpiCard, {label:'To $1M Goal', value:fmtK(1000000 - totalValue), sub:`${fmt((totalValue/1000000)*100,1)}% complete`, icon:'ðŸŽ¯'})
+    ),
+
+    // Progress bar to $1M
+    React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
+      React.createElement('div', {style:{display:'flex',justifyContent:'space-between',marginBottom:'8px'}},
+        React.createElement('span', {style:{fontSize:'13px',fontWeight:'600'}}, 'ðŸš€ Path to $1M'),
+        React.createElement('span', {style:{fontSize:'13px',color:'#6b7280'}}, `${fmtK(totalValue)} / $1,000,000`)
+      ),
+      React.createElement('div', {style:{height:'12px',background:'#1e2d45',borderRadius:'6px',overflow:'hidden'}},
+        React.createElement('div', {style:{height:'100%',width:Math.min(100,(totalValue/1000000)*100)+'%',background:'linear-gradient(90deg,#3b82f6,#8b5cf6)',borderRadius:'6px',transition:'width 1s'}})
+      ),
+      React.createElement('div', {style:{display:'flex',justifyContent:'space-between',marginTop:'6px',fontSize:'11px',color:'#6b7280'}},
+        React.createElement('span', null, 'Current: '+fmt((totalValue/1000000)*100,2)+'%'),
+        React.createElement('span', null, 'Est. with 37,100 THB/mo at 25% CAGR')
+      )
+    ),
+
+    // Main grid
+    React.createElement('div', {className:'grid-2', style:{marginBottom:'1rem'}},
+      // Holdings table
+      React.createElement('div', {className:'card'},
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Holdings'),
+        React.createElement('table', null,
+          React.createElement('thead', null,
+            React.createElement('tr', null,
+              React.createElement('th', null, 'Ticker'),
+              React.createElement('th', null, 'Price'),
+              React.createElement('th', null, 'Value'),
+              React.createElement('th', null, 'P/L')
+            )
+          ),
+          React.createElement('tbody', null,
+            positions.map(p => React.createElement('tr', {key:p.ticker},
+              React.createElement('td', null,
+                React.createElement('div', {style:{fontWeight:'700'}}, p.ticker),
+                React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, fmt(p.shares,4)+' sh @ '+fmtUSD(p.avgCost))
+              ),
+              React.createElement('td', null,
+                React.createElement('div', null, fmtUSD(p.currentPrice)),
+                React.createElement('div', {style:{fontSize:'11px',color:clr(p.dailyChangePct)}}, fmtPct(p.dailyChangePct))
+              ),
+              React.createElement('td', null, fmtK(p.marketValue)),
+              React.createElement('td', null,
+                React.createElement('div', {style:{color:clr(p.unrealizedPL)}}, fmtUSD(p.unrealizedPL)),
+                React.createElement('div', {style:{fontSize:'11px',color:clr(p.unrealizedPLPct)}}, fmtPct(p.unrealizedPLPct))
+              )
+            ))
+          )
+        )
+      ),
+
+      // Allocation pie + market overview
+      React.createElement('div', null,
+        React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
+          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ• Allocation'),
+          React.createElement(ResponsiveContainer, {width:'100%',height:200},
+            React.createElement(PieChart, null,
+              React.createElement(Pie, {data:pieData, cx:'50%', cy:'50%', innerRadius:50, outerRadius:80, paddingAngle:2, dataKey:'value'},
+                pieData.map((_,i) => React.createElement(Cell, {key:i, fill:COLORS[i%COLORS.length]}))
+              ),
+              React.createElement(Tooltip, {formatter:(v)=>fmtK(v), contentStyle:{background:'#111827',border:'1px solid #1e2d45',borderRadius:'8px'}})
+            )
+          ),
+          React.createElement('div', {style:{display:'flex',flexWrap:'wrap',gap:'6px',marginTop:'8px'}},
+            pieData.map((p,i) => React.createElement('span', {key:p.name, style:{fontSize:'11px',display:'flex',alignItems:'center',gap:'4px'}},
+              React.createElement('span', {style:{width:'8px',height:'8px',borderRadius:'50%',background:COLORS[i%COLORS.length],display:'inline-block'}}),
+              p.name
+            ))
+          )
+        ),
+
+        // Market snapshot
+        market && React.createElement('div', {className:'card'},
+          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, 'ðŸŒ Market'),
+          ['sp500','nasdaq','vix','gold','btc'].filter(k=>market[k]).map(k =>
+            React.createElement('div', {key:k, style:{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid #0f1929'}},
+              React.createElement('span', {style:{color:'#9ca3af',fontSize:'12px',textTransform:'uppercase'}}, k==='sp500'?'S&P500':k==='nasdaq'?'NASDAQ':k.toUpperCase()),
+              React.createElement('div', {style:{textAlign:'right'}},
+                React.createElement('div', {style:{fontSize:'13px',fontWeight:'600'}}, market[k].price ? fmtUSD(market[k].price) : market[k].value || 'â€”'),
+                market[k].changePct != null && React.createElement('div', {style:{fontSize:'11px',color:clr(market[k].changePct)}}, fmtPct(market[k].changePct))
+              )
+            )
+          )
+        )
+      )
+    ),
+
+    // History chart
+    history && history.length > 1 && React.createElement('div', {className:'card'},
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“ˆ Portfolio Value History'),
+      React.createElement(ResponsiveContainer, {width:'100%',height:200},
+        React.createElement(AreaChart, {data:history},
+          React.createElement('defs', null,
+            React.createElement('linearGradient', {id:'portGrad',x1:'0',y1:'0',x2:'0',y2:'1'},
+              React.createElement('stop', {offset:'5%',stopColor:'#3b82f6',stopOpacity:.3}),
+              React.createElement('stop', {offset:'95%',stopColor:'#3b82f6',stopOpacity:0})
+            )
+          ),
+          React.createElement(CartesianGrid, {strokeDasharray:'3 3',stroke:'#1e2d45'}),
+          React.createElement(XAxis, {dataKey:'date',tick:{fill:'#6b7280',fontSize:10}}),
+          React.createElement(YAxis, {tick:{fill:'#6b7280',fontSize:10},tickFormatter:v=>'$'+Math.round(v/1000)+'K'}),
+          React.createElement(Tooltip, {formatter:(v)=>fmtK(v),contentStyle:{background:'#111827',border:'1px solid #1e2d45',borderRadius:'8px'}}),
+          React.createElement(Area, {type:'monotone',dataKey:'totalValue',stroke:'#3b82f6',fill:'url(#portGrad)',strokeWidth:2})
+        )
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: PORTFOLIO (edit transactions)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function PortfolioPage() {
+  const {data:txns, loading, refetch} = useApi('/transactions?limit=200', []);
+  const [showModal, setShowModal] = useState(false);
+  const [editTxn, setEditTxn] = useState(null);
+  const [form, setForm] = useState({type:'BUY',ticker:'',shares:'',price:'',fees:'0',date:new Date().toISOString().split('T')[0],notes:''});
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
+
+  const openNew = () => { setEditTxn(null); setForm({type:'BUY',ticker:'',shares:'',price:'',fees:'0',date:new Date().toISOString().split('T')[0],notes:''}); setShowModal(true); };
+  const openEdit = (t) => { setEditTxn(t); setForm({type:t.type,ticker:t.ticker||'',shares:t.shares||'',price:t.price||'',fees:t.fees||0,date:t.date,notes:t.notes||''}); setShowModal(true); };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const payload = {...form, shares:parseFloat(form.shares)||null, price:parseFloat(form.price)||null, fees:parseFloat(form.fees)||0};
+      if (editTxn) await apiPut('/transactions/'+editTxn.id, payload);
+      else await apiPost('/transactions', payload);
+      setShowModal(false); refetch();
+    } catch(e) { alert('Error: '+e.message); }
+    setSaving(false);
+  };
+
+  const del = async (id) => {
+    if (!confirm('Delete this transaction?')) return;
+    try { await apiDelete('/transactions/'+id); refetch(); }
+    catch(e) { alert('Error: '+e.message); }
+  };
+
+  const filtered = (txns||[]).filter(t =>
+    !filter || (t.ticker||'').toLowerCase().includes(filter.toLowerCase()) || t.type.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  const TYPES = ['BUY','SELL','DEPOSIT','WITHDRAW','DIVIDEND','SPLIT'];
+  const typeColor = {BUY:'green',SELL:'red',DEPOSIT:'blue',WITHDRAW:'yellow',DIVIDEND:'purple',SPLIT:'blue'};
+
+  return React.createElement('div', null,
+    React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}},
+      React.createElement('div', null,
+        React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, 'ðŸ“’ Transaction Ledger'),
+        React.createElement('p', {style:{color:'#6b7280',fontSize:'13px'}}, 'All buys, sells, deposits, withdrawals')
+      ),
+      React.createElement('button', {className:'btn btn-primary', onClick:openNew}, '+ Add Transaction')
+    ),
+
+    React.createElement('div', {className:'card'},
+      React.createElement('div', {style:{marginBottom:'12px'}},
+        React.createElement('input', {placeholder:'Filter by ticker or type...', value:filter, onChange:e=>setFilter(e.target.value), style:{maxWidth:'280px'}})
+      ),
+      loading ? React.createElement(Loader) : React.createElement('table', null,
+        React.createElement('thead', null,
+          React.createElement('tr', null,
+            ['Date','Type','Ticker','Shares','Price','Fees','Amount','Notes',''].map(h=>React.createElement('th',{key:h},h))
+          )
+        ),
+        React.createElement('tbody', null,
+          filtered.map(t => React.createElement('tr', {key:t.id},
+            React.createElement('td', {style:{color:'#9ca3af',fontSize:'12px'}}, t.date),
+            React.createElement('td', null, React.createElement(Badge, {type:typeColor[t.type]||'blue'}, t.type)),
+            React.createElement('td', {style:{fontWeight:'700'}}, t.ticker||'â€”'),
+            React.createElement('td', null, t.shares ? fmt(t.shares,4) : 'â€”'),
+            React.createElement('td', null, t.price ? fmtUSD(t.price) : 'â€”'),
+            React.createElement('td', {style:{color:'#6b7280'}}, t.fees ? fmtUSD(t.fees) : 'â€”'),
+            React.createElement('td', {style:{fontWeight:'600'}}, t.amount ? fmtUSD(t.amount) : t.shares&&t.price ? fmtUSD(t.shares*t.price) : 'â€”'),
+            React.createElement('td', {style:{color:'#6b7280',maxWidth:'160px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}, t.notes||''),
+            React.createElement('td', null,
+              React.createElement('div', {style:{display:'flex',gap:'6px'}},
+                React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:()=>openEdit(t)}, 'âœï¸'),
+                React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>del(t.id)}, 'ðŸ—‘')
+              )
+            )
+          ))
+        )
+      )
+    ),
+
+    showModal && React.createElement(Modal, {title: editTxn?'Edit Transaction':'New Transaction', onClose:()=>setShowModal(false)},
+      React.createElement('div', {style:{display:'grid',gap:'12px'}},
+        React.createElement('div', {className:'grid-2'},
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Type'),
+            React.createElement('select', {value:form.type, onChange:e=>setForm({...form,type:e.target.value})},
+              TYPES.map(t => React.createElement('option', {key:t, value:t}, t))
+            )
+          ),
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Date'),
+            React.createElement('input', {type:'date', value:form.date, onChange:e=>setForm({...form,date:e.target.value})})
+          )
+        ),
+        React.createElement('div', null,
+          React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Ticker (leave blank for cash)'),
+          React.createElement('input', {placeholder:'e.g. NVDA', value:form.ticker, onChange:e=>setForm({...form,ticker:e.target.value.toUpperCase()})})
+        ),
+        React.createElement('div', {className:'grid-2'},
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Shares'),
+            React.createElement('input', {type:'number',step:'any',placeholder:'0.00', value:form.shares, onChange:e=>setForm({...form,shares:e.target.value})})
+          ),
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Price (USD)'),
+            React.createElement('input', {type:'number',step:'any',placeholder:'0.00', value:form.price, onChange:e=>setForm({...form,price:e.target.value})})
+          )
+        ),
+        React.createElement('div', {className:'grid-2'},
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Fees'),
+            React.createElement('input', {type:'number',step:'any',placeholder:'0.00', value:form.fees, onChange:e=>setForm({...form,fees:e.target.value})})
+          ),
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Amount (for cash txns)'),
+            React.createElement('input', {type:'number',step:'any',placeholder:'0.00', value:form.amount, onChange:e=>setForm({...form,amount:e.target.value})})
+          )
+        ),
+        React.createElement('div', null,
+          React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Notes'),
+          React.createElement('textarea', {rows:2,placeholder:'Optional...', value:form.notes, onChange:e=>setForm({...form,notes:e.target.value})})
+        ),
+        React.createElement('div', {style:{display:'flex',gap:'8px',justifyContent:'flex-end'}},
+          React.createElement('button', {className:'btn btn-ghost', onClick:()=>setShowModal(false)}, 'Cancel'),
+          React.createElement('button', {className:'btn btn-primary', onClick:save, disabled:saving}, saving?'Saving...':'Save Transaction')
+        )
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: MARKET / MACRO
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function MacroPage() {
+  const {data:macro, loading} = useApi('/macro', [], 300);
+  const {data:market} = useApi('/market', [], 120);
+  const {data:fedWatch} = useApi('/macro/fed-watch', []);
+
+  if (loading) return React.createElement(Loader);
+
+  const risk = macro?.riskEnvironment || {};
+  const vix = macro?.indicators?.vix || {};
+  const yields = macro?.indicators?.yields || {};
+  const m = market || {};
+
+  const riskColor = {LOW:'#10b981',MODERATE:'#f59e0b',HIGH:'#ef4444',EXTREME:'#dc2626'}[risk.level] || '#6b7280';
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸŒ Macro Environment'),
+
+    // Risk Environment Card
+    React.createElement('div', {className:'card', style:{marginBottom:'1rem',borderColor:riskColor}},
+      React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'16px'}},
+        React.createElement('div', {style:{fontSize:'40px'}}, risk.level==='LOW'?'ðŸŸ¢':risk.level==='MODERATE'?'ðŸŸ¡':risk.level==='HIGH'?'ðŸ”´':'ðŸ’€'),
+        React.createElement('div', null,
+          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',textTransform:'uppercase'}}, 'Market Risk Environment'),
+          React.createElement('div', {style:{fontSize:'24px',fontWeight:'800',color:riskColor}}, risk.level || 'UNKNOWN'),
+          React.createElement('div', {style:{fontSize:'13px',color:'#9ca3af',marginTop:'4px'}}, risk.description || '')
+        ),
+        risk.signals && React.createElement('div', {style:{marginLeft:'auto',display:'flex',flexWrap:'wrap',gap:'6px',maxWidth:'300px'}},
+          risk.signals.slice(0,4).map((s,i)=>React.createElement('span',{key:i,className:'badge badge-yellow'},s))
+        )
+      )
+    ),
+
+    // Indicators Grid
+    React.createElement('div', {className:'grid-4', style:{marginBottom:'1rem'}},
+      React.createElement(KpiCard, {label:'VIX', value:vix.value ? fmt(vix.value,1) : 'â€”', sub:vix.level, subColor:vix.level==='FEAR'||vix.level==='EXTREME FEAR'?'#ef4444':'#10b981', icon:'ðŸ˜¨'}),
+      React.createElement(KpiCard, {label:'10Y Yield', value:yields.ten_year ? fmt(yields.ten_year,2)+'%' : 'â€”', sub:yields.spread ? 'Spread: '+fmt(yields.spread,2)+'%' : '', icon:'ðŸ“Š'}),
+      React.createElement(KpiCard, {label:'S&P 500', value:m.sp500?.price ? fmtUSD(m.sp500.price) : 'â€”', sub:m.sp500?.changePct ? fmtPct(m.sp500.changePct) : '', subColor:m.sp500?.changePct>=0?'#10b981':'#ef4444', icon:'ðŸ“ˆ'}),
+      React.createElement(KpiCard, {label:'DXY (Dollar)', value:m.dxy?.price ? fmt(m.dxy.price,2) : 'â€”', sub:m.dxy?.changePct ? fmtPct(m.dxy.changePct) : '', icon:'ðŸ’µ'})
+    ),
+
+    React.createElement('div', {className:'grid-2'},
+      // VIX Detail
+      React.createElement('div', {className:'card'},
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Key Indicators'),
+        [
+          {label:'Gold', val:m.gold?.price, chg:m.gold?.changePct, icon:'ðŸ¥‡'},
+          {label:'Oil (WTI)', val:m.oil?.price, chg:m.oil?.changePct, icon:'ðŸ›¢ï¸'},
+          {label:'BTC', val:m.btc?.price, chg:m.btc?.changePct, icon:'â‚¿'},
+          {label:'ETH', val:m.eth?.price, chg:m.eth?.changePct, icon:'âŸ '},
+          {label:'NASDAQ', val:m.nasdaq?.price, chg:m.nasdaq?.changePct, icon:'ðŸ’»'},
+        ].map(r => React.createElement('div', {key:r.label, style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #0f1929'}},
+          React.createElement('span', {style:{fontSize:'13px'}}, r.icon+' '+r.label),
+          React.createElement('div', {style:{textAlign:'right'}},
+            React.createElement('div', {style:{fontWeight:'600',fontSize:'13px'}}, r.val ? fmtUSD(r.val) : 'â€”'),
+            r.chg != null && React.createElement('div', {style:{fontSize:'11px',color:clr(r.chg)}}, fmtPct(r.chg))
+          )
+        ))
+      ),
+
+      // Fed Watch
+      React.createElement('div', {className:'card'},
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ¦ Fed Watch & Analysis'),
+        fedWatch ? React.createElement('div', null,
+          React.createElement('div', {style:{marginBottom:'12px'}},
+            React.createElement('div', {style:{fontSize:'12px',color:'#6b7280'}}, 'Next Meeting Expectations'),
+            React.createElement('div', {style:{marginTop:'8px'}},
+              fedWatch.probabilities && Object.entries(fedWatch.probabilities).map(([k,v])=>
+                React.createElement('div', {key:k, style:{marginBottom:'6px'}},
+                  React.createElement('div', {style:{display:'flex',justifyContent:'space-between',fontSize:'12px',marginBottom:'2px'}},
+                    React.createElement('span', null, k),
+                    React.createElement('span', {style:{fontWeight:'600'}}, fmt(v,0)+'%')
+                  ),
+                  React.createElement('div', {className:'score-bar'},
+                    React.createElement('div', {className:'score-fill', style:{width:v+'%', background:'#3b82f6'}})
+                  )
+                )
+              )
+            )
+          ),
+          fedWatch.analysis && React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af',padding:'10px',background:'#0d1526',borderRadius:'8px'}}, fedWatch.analysis)
+        ) : React.createElement('div', {style:{color:'#6b7280',fontSize:'13px'}}, 'Fed Watch data unavailable'),
+
+        macro?.macroAnalysis && React.createElement('div', {style:{marginTop:'12px',padding:'10px',background:'#0d1526',borderRadius:'8px'}},
+          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',marginBottom:'4px'}}, 'ðŸ“ Macro Analysis'),
+          React.createElement('div', {style:{fontSize:'12px',color:'#d1d5db',lineHeight:'1.6'}}, macro.macroAnalysis)
+        )
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: NEWS
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function NewsPage() {
+  const [activeTab, setActiveTab] = useState('market');
+  const [tickerInput, setTickerInput] = useState('NVDA');
+  const [ticker, setTicker] = useState('NVDA');
+  const {data:marketNews, loading:mLoad} = useApi('/news', [], 300);
+  const {data:macroNews, loading:macLoad} = useApi('/news/macro/overview', [], 300);
+  const {data:tickerNews, loading:tLoad} = useApi('/news/'+ticker, [ticker], 300);
+
+  const sentColor = (s) => s > 0.1 ? '#10b981' : s < -0.1 ? '#ef4444' : '#f59e0b';
+  const NewsCard = ({item}) => React.createElement('div', {className:'card2', style:{marginBottom:'8px',cursor:'pointer'}, onClick:()=>window.open(item.url,'_blank')},
+    React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:'12px'}},
+      React.createElement('div', {style:{flex:1}},
+        React.createElement('div', {style:{fontWeight:'600',fontSize:'13px',marginBottom:'4px',lineHeight:'1.4'}}, item.headline||item.title),
+        React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, [item.source, item.datetime ? new Date(item.datetime*1000).toLocaleString() : item.date].filter(Boolean).join(' Â· '))
+      ),
+      item.sentiment != null && React.createElement('div', {style:{fontSize:'18px',flexShrink:0}}, item.sentiment>0.1?'ðŸ˜Š':item.sentiment<-0.1?'ðŸ˜Ÿ':'ðŸ˜')
+    ),
+    item.summary && React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af',marginTop:'6px',lineHeight:'1.5'}}, item.summary.slice(0,180)+'...')
+  );
+
+  const tabs = [{id:'market',label:'ðŸ“° Market'},{id:'macro',label:'ðŸ›ï¸ Macro'},{id:'ticker',label:'ðŸ” By Ticker'}];
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“° News Feed'),
+
+    React.createElement('div', {style:{display:'flex',gap:'8px',marginBottom:'1rem'}},
+      tabs.map(t => React.createElement('button', {key:t.id, className:`btn ${activeTab===t.id?'btn-primary':'btn-ghost'}`, onClick:()=>setActiveTab(t.id)}, t.label))
+    ),
+
+    activeTab === 'ticker' && React.createElement('div', {style:{display:'flex',gap:'8px',marginBottom:'1rem',maxWidth:'300px'}},
+      React.createElement('input', {placeholder:'Enter ticker...', value:tickerInput, onChange:e=>setTickerInput(e.target.value.toUpperCase())}),
+      React.createElement('button', {className:'btn btn-primary', onClick:()=>setTicker(tickerInput)}, 'Search')
+    ),
+
+    activeTab==='market' && (mLoad ? React.createElement(Loader) : React.createElement('div', null, (marketNews||[]).map((item,i)=>React.createElement(NewsCard,{key:i,item})))),
+    activeTab==='macro' && (macLoad ? React.createElement(Loader) : React.createElement('div', null, (macroNews||[]).map((item,i)=>React.createElement(NewsCard,{key:i,item})))),
+    activeTab==='ticker' && (tLoad ? React.createElement(Loader) : React.createElement('div', null, React.createElement('h3',{style:{fontWeight:'600',marginBottom:'12px',fontSize:'14px'}},`News for ${ticker}`), (tickerNews||[]).map((item,i)=>React.createElement(NewsCard,{key:i,item}))))
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: SENTIMENT
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function SentimentPage() {
+  const MY_TICKERS = ['NVDA','MSFT','META','TSM','AVGO','AMZN','APP','PLTR'];
+  const [selectedTicker, setSelectedTicker] = useState('NVDA');
+  const {data:sent} = useApi('/sentiment/'+selectedTicker, [selectedTicker], 300);
+  const {data:fng} = useApi('/sentiment/crypto/fear-greed', [], 600);
+  const {data:social} = useApi('/sentiment/social/'+selectedTicker, [selectedTicker], 300);
+
+  const fngColor = (v) => v >= 60 ? '#10b981' : v <= 25 ? '#ef4444' : v <= 40 ? '#f59e0b' : '#3b82f6';
+  const fngLabel = (v) => v >= 75 ? 'Extreme Greed' : v >= 60 ? 'Greed' : v >= 40 ? 'Neutral' : v >= 25 ? 'Fear' : 'Extreme Fear';
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ§  Sentiment Analysis'),
+
+    React.createElement('div', {className:'grid-2', style:{marginBottom:'1rem'}},
+      // Crypto Fear & Greed
+      React.createElement('div', {className:'card'},
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ˜± Crypto Fear & Greed Index'),
+        fng ? React.createElement('div', {style:{textAlign:'center',padding:'1rem'}},
+          React.createElement('div', {style:{fontSize:'72px',fontWeight:'800',color:fngColor(fng.value)}}, fng.value),
+          React.createElement('div', {style:{fontSize:'18px',fontWeight:'600',color:fngColor(fng.value),marginBottom:'4px'}}, fngLabel(fng.value)),
+          React.createElement('div', {style:{fontSize:'12px',color:'#6b7280'}}, fng.classification||''),
+          React.createElement('div', {style:{marginTop:'16px'}},
+            React.createElement('div', {style:{height:'16px',background:'linear-gradient(90deg,#ef4444,#f59e0b,#10b981)',borderRadius:'8px',position:'relative'}},
+              React.createElement('div', {style:{position:'absolute',left:`${fng.value}%`,top:'-4px',width:'24px',height:'24px',background:'white',borderRadius:'50%',border:'3px solid #111827',transform:'translateX(-50%)'}})
+            ),
+            React.createElement('div', {style:{display:'flex',justifyContent:'space-between',fontSize:'10px',color:'#6b7280',marginTop:'4px'}},
+              React.createElement('span', null, 'Extreme Fear'),
+              React.createElement('span', null, 'Extreme Greed')
+            )
+          )
+        ) : React.createElement(Loader)
+      ),
+
+      // Ticker selector + composite score
+      React.createElement('div', {className:'card'},
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Stock Sentiment by Ticker'),
+        React.createElement('div', {style:{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:'12px'}},
+          MY_TICKERS.map(t => React.createElement('button', {key:t, className:`btn btn-sm ${selectedTicker===t?'btn-primary':'btn-ghost'}`, onClick:()=>setSelectedTicker(t)}, t))
+        ),
+        sent ? React.createElement('div', null,
+          React.createElement('div', {style:{textAlign:'center',marginBottom:'16px'}},
+            React.createElement('div', {style:{fontSize:'48px',fontWeight:'800',color:clr(sent.composite)}}, fmt(sent.composite,2)),
+            React.createElement('div', {style:{fontSize:'14px',color:'#9ca3af'}}, sent.label||'Composite Score'),
+            React.createElement('div', {style:{fontSize:'12px',color:'#6b7280',marginTop:'4px'}}, sent.ticker)
+          ),
+          React.createElement(SentimentBar, {score:sent.finnhub||0, label:'Finnhub (40%)'}),
+          React.createElement(SentimentBar, {score:sent.stocktwits||0, label:'StockTwits (40%)'}),
+          React.createElement(SentimentBar, {score:sent.reddit||0, label:'Reddit (20%)'})
+        ) : React.createElement(Loader)
+      )
+    ),
+
+    // Social buzz detail
+    social && React.createElement('div', {className:'card'},
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, `ðŸ’¬ Social Buzz: ${selectedTicker}`),
+      React.createElement('div', {className:'grid-3'},
+        React.createElement('div', {className:'card2', style:{textAlign:'center'}},
+          React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.bullCount||0),
+          React.createElement('div', {style:{fontSize:'11px',color:'#10b981'}}, 'ðŸ‚ Bullish')
+        ),
+        React.createElement('div', {className:'card2', style:{textAlign:'center'}},
+          React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.bearCount||0),
+          React.createElement('div', {style:{fontSize:'11px',color:'#ef4444'}}, 'ðŸ» Bearish')
+        ),
+        React.createElement('div', {className:'card2', style:{textAlign:'center'}},
+          React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.totalMessages||0),
+          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, 'ðŸ’¬ Messages')
+        )
+      ),
+      social.messages && React.createElement('div', {style:{marginTop:'12px'}},
+        social.messages.slice(0,5).map((m,i) => React.createElement('div', {key:i, className:'card2', style:{marginBottom:'6px'}},
+          React.createElement('div', {style:{fontSize:'12px',lineHeight:'1.5'}}, m.body),
+          React.createElement('div', {style:{fontSize:'10px',color:'#6b7280',marginTop:'4px'}}, m.username+' Â· '+m.sentiment)
+        ))
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: WATCHLIST
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function WatchlistPage() {
+  const {data:watchlist, loading, refetch} = useApi('/watchlist', [], 120);
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ticker:'',thesis:'',conviction:'HIGH',category:'AI'});
+
+  const CATEGORIES = ['AI','Semiconductor','Defense','Space','Robotics','Cloud','Biotech','Crypto','Other'];
+  const CONVICTIONS = ['HIGH','MEDIUM','LOW'];
+  const convColor = {HIGH:'green',MEDIUM:'yellow',LOW:'red'};
+
+  const addItem = async () => {
+    try { await apiPost('/watchlist/db', form); setShowAdd(false); refetch(); }
+    catch(e) { alert(e.message); }
+  };
+  const removeItem = async (ticker) => {
+    if (!confirm(`Remove ${ticker} from watchlist?`)) return;
+    try { await apiDelete('/watchlist/db/'+ticker); refetch(); }
+    catch(e) { alert(e.message); }
+  };
+
+  return React.createElement('div', null,
+    React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}},
+      React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, 'ðŸ‘ï¸ Watchlist'),
+      React.createElement('button', {className:'btn btn-primary', onClick:()=>setShowAdd(true)}, '+ Add Ticker')
+    ),
+
+    loading ? React.createElement(Loader) : React.createElement('div', {style:{display:'grid',gap:'10px'}},
+      (watchlist||[]).map(item => React.createElement('div', {key:item.ticker, className:'card', style:{display:'flex',alignItems:'center',gap:'16px'}},
+        React.createElement('div', {style:{minWidth:'70px'}},
+          React.createElement('div', {style:{fontWeight:'800',fontSize:'18px'}}, item.ticker),
+          React.createElement(Badge, {type:convColor[item.conviction]||'blue'}, item.conviction)
+        ),
+        React.createElement('div', {style:{flex:1}},
+          React.createElement('div', {style:{fontSize:'13px',color:'#d1d5db',marginBottom:'4px'}}, item.thesis),
+          React.createElement('div', {style:{display:'flex',gap:'6px',alignItems:'center'}},
+            React.createElement(Badge, {type:'blue'}, item.category||'â€”')
+          )
+        ),
+        React.createElement('div', {style:{textAlign:'right',minWidth:'100px'}},
+          React.createElement('div', {style:{fontSize:'18px',fontWeight:'700'}}, item.currentPrice ? fmtUSD(item.currentPrice) : 'â€”'),
+          item.changePct != null && React.createElement('div', {style:{fontSize:'12px',color:clr(item.changePct)}}, fmtPct(item.changePct))
+        ),
+        React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>removeItem(item.ticker)}, 'âœ•')
+      ))
+    ),
+
+    showAdd && React.createElement(Modal, {title:'Add to Watchlist', onClose:()=>setShowAdd(false)},
+      React.createElement('div', {style:{display:'grid',gap:'12px'}},
+        React.createElement('div', null,
+          React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Ticker'),
+          React.createElement('input', {placeholder:'e.g. KTOS', value:form.ticker, onChange:e=>setForm({...form,ticker:e.target.value.toUpperCase()})})
+        ),
+        React.createElement('div', null,
+          React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Thesis'),
+          React.createElement('textarea', {rows:2,placeholder:'Why are you watching this?', value:form.thesis, onChange:e=>setForm({...form,thesis:e.target.value})})
+        ),
+        React.createElement('div', {className:'grid-2'},
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Conviction'),
+            React.createElement('select', {value:form.conviction, onChange:e=>setForm({...form,conviction:e.target.value})},
+              CONVICTIONS.map(c=>React.createElement('option',{key:c,value:c},c))
+            )
+          ),
+          React.createElement('div', null,
+            React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'4px'}}, 'Category'),
+            React.createElement('select', {value:form.category, onChange:e=>setForm({...form,category:e.target.value})},
+              CATEGORIES.map(c=>React.createElement('option',{key:c,value:c},c))
+            )
+          )
+        ),
+        React.createElement('div', {style:{display:'flex',gap:'8px',justifyContent:'flex-end'}},
+          React.createElement('button', {className:'btn btn-ghost', onClick:()=>setShowAdd(false)}, 'Cancel'),
+          React.createElement('button', {className:'btn btn-primary', onClick:addItem}, 'Add')
+        )
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: EARNINGS
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function EarningsPage() {
+  const {data:earnings, loading} = useApi('/earnings', [], 3600);
+
+  const daysUntil = (dateStr) => {
+    const d = new Date(dateStr) - new Date();
+    return Math.ceil(d / (1000*60*60*24));
+  };
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“… Earnings Calendar'),
+
+    loading ? React.createElement(Loader) : React.createElement('div', null,
+      (!earnings||earnings.length===0) && React.createElement('div', {className:'card', style:{textAlign:'center',color:'#6b7280',padding:'3rem'}}, 'No upcoming earnings data available'),
+
+      (earnings||[]).map((e,i) => {
+        const days = daysUntil(e.date);
+        const urgency = days <= 7 ? 'red' : days <= 21 ? 'yellow' : 'blue';
+        return React.createElement('div', {key:i, className:'card', style:{marginBottom:'8px',display:'flex',alignItems:'center',gap:'16px',borderLeft:`3px solid ${urgency==='red'?'#ef4444':urgency==='yellow'?'#f59e0b':'#3b82f6'}`}},
+          React.createElement('div', {style:{minWidth:'80px',textAlign:'center'}},
+            React.createElement('div', {style:{fontSize:'18px',fontWeight:'800',color:urgency==='red'?'#ef4444':urgency==='yellow'?'#f59e0b':'#3b82f6'}}, days<=0?'TODAY':days+'d'),
+            React.createElement('div', {style:{fontSize:'10px',color:'#6b7280'}}, e.date)
+          ),
+          React.createElement('div', {style:{flex:1}},
+            React.createElement('div', {style:{fontWeight:'700',fontSize:'16px'}}, e.ticker),
+            React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af'}}, e.timing||'' + (e.quarter ? ` Â· ${e.quarter}` : '')),
+            e.inPortfolio && React.createElement(Badge, {type:'green'}, 'ðŸ“Š In Portfolio')
+          ),
+          React.createElement('div', {style:{textAlign:'right'}},
+            e.epsEstimate && React.createElement('div', null,
+              React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, 'EPS Est.'),
+              React.createElement('div', {style:{fontWeight:'600'}}, fmtUSD(e.epsEstimate))
+            )
+          )
+        );
+      })
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: LESSONS
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function LessonsPage() {
+  const {data} = useApi('/lessons', []);
+  const {data:rules} = useApi('/rules', []);
+  const [activeLesson, setActiveLesson] = useState(null);
+  const [checkDone, setCheckDone] = useState({});
+
+  const lessons = data?.lessons || [];
+  const identity = data?.identity || [];
+  const catColor = {mindset:'purple',risk:'red',behavior:'yellow',tax:'blue',system:'green'};
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“š Lessons & Rules'),
+
+    // Identity affirmations
+    identity.length > 0 && React.createElement('div', {className:'card', style:{marginBottom:'1rem',background:'linear-gradient(135deg,#1a1a3e,#0d1526)',borderColor:'#3b82f6'}},
+      React.createElement('div', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, 'ðŸ’ª Your Investor Identity'),
+      React.createElement('div', {style:{display:'grid',gap:'6px'}},
+        identity.map((id,i) => React.createElement('div', {key:i, style:{fontSize:'13px',color:'#93c5fd',padding:'6px 0',borderBottom:'1px solid #1e3a5f'}}, 'âœ“ '+id))
+      )
+    ),
+
+    // Lessons grid
+    React.createElement('div', {style:{display:'grid',gap:'10px',marginBottom:'1rem'}},
+      lessons.map((l,i) => React.createElement('div', {key:i, className:'card', style:{cursor:'pointer',borderLeft:`3px solid ${catColor[l.category]?`var(--${catColor[l.category]})`:'#3b82f6'}`}, onClick:()=>setActiveLesson(activeLesson===i?null:i)},
+        React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'12px'}},
+          React.createElement('div', {style:{fontSize:'24px'}}, l.icon||'ðŸ“–'),
+          React.createElement('div', {style:{flex:1}},
+            React.createElement('div', {style:{fontWeight:'700',fontSize:'14px'}}, l.title),
+            React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af',marginTop:'2px'}}, l.trigger||'')
+          ),
+          React.createElement(Badge, {type:catColor[l.category]||'blue'}, l.category),
+          React.createElement('span', {style:{color:'#6b7280'}}, activeLesson===i?'â–²':'â–¼')
+        ),
+        activeLesson===i && React.createElement('div', {style:{marginTop:'12px',padding:'12px',background:'#0d1526',borderRadius:'8px'}},
+          React.createElement('div', {style:{fontSize:'13px',color:'#d1d5db',lineHeight:'1.7',marginBottom:'10px'}}, l.lesson),
+          l.action && React.createElement('div', {style:{marginTop:'8px',padding:'8px',background:'#1a2235',borderRadius:'6px',fontSize:'12px',color:'#6ee7b7'}},
+            'âœ… Action: '+l.action
+          )
+        )
+      ))
+    ),
+
+    // Rules
+    rules && React.createElement('div', {className:'card'},
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“‹ Portfolio Rules'),
+      React.createElement('div', {style:{display:'grid',gap:'6px'}},
+        Object.entries(rules.rules||{}).map(([k,v]) => React.createElement('div', {key:k, style:{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'#0d1526',borderRadius:'6px',fontSize:'13px'}},
+          React.createElement('span', {style:{color:'#9ca3af',textTransform:'capitalize'}}, k.replace(/_/g,' ')),
+          React.createElement('span', {style:{fontWeight:'600',color:'#e2e8f0'}}, typeof v === 'object' ? JSON.stringify(v) : String(v))
+        ))
+      )
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PAGE: PRE-TRADE CHECKLIST
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function ChecklistPage() {
+  const {data} = useApi('/checklist', []);
+  const [checked, setChecked] = useState({});
+  const [tradeNote, setTradeNote] = useState('');
+
+  const checklist = data?.checklist || [];
+  const allChecked = checklist.length > 0 && checklist.every((_,i)=>checked[i]);
+
+  const toggle = (i) => setChecked(p=>({...p,[i]:!p[i]}));
+  const reset = () => { setChecked({}); setTradeNote(''); };
+
+  return React.createElement('div', null,
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'âœ… Pre-Trade Checklist'),
+
+    React.createElement('div', {style:{marginBottom:'1rem',padding:'12px 16px',background:'#064e3b22',border:'1px solid #064e3b',borderRadius:'8px',fontSize:'13px',color:'#6ee7b7'}},
+      'ðŸ§˜ Slow down. Answer honestly. No trade until all boxes checked.'
+    ),
+
+    React.createElement('div', {style:{display:'grid',gap:'8px',marginBottom:'1rem'}},
+      checklist.map((item,i) => React.createElement('div', {key:i, className:'card', style:{cursor:'pointer',opacity:checked[i]?0.7:1,borderColor:checked[i]?'#064e3b':'var(--border)'}, onClick:()=>toggle(i)},
+        React.createElement('div', {style:{display:'flex',gap:'12px',alignItems:'flex-start'}},
+          React.createElement('div', {style:{width:'20px',height:'20px',borderRadius:'4px',border:`2px solid ${checked[i]?'#10b981':'#374151'}`,background:checked[i]?'#10b981':'transparent',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginTop:'1px'}},
+            checked[i] && React.createElement('span', {style:{color:'white',fontSize:'12px',fontWeight:'800'}}, 'âœ“')
+          ),
+          React.createElement('div', null,
+            React.createElement('div', {style:{fontWeight:'600',fontSize:'13px',marginBottom:'2px'}}, item.question||item),
+            item.rationale && React.createElement('div', {style:{fontSize:'12px',color:'#6b7280'}}, item.rationale)
+          )
+        )
+      ))
+    ),
+
+    React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
+      React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'6px'}}, 'ðŸ“ Trade Notes (What\'s the thesis?)'),
+      React.createElement('textarea', {rows:4, placeholder:'Why am I making this trade? What\'s my thesis, target, and exit plan?', value:tradeNote, onChange:e=>setTradeNote(e.target.value)})
+    ),
+
+    React.createElement('div', {style:{display:'flex',gap:'10px',alignItems:'center'}},
+      React.createElement('div', {style:{flex:1,height:'8px',background:'#1e2d45',borderRadius:'4px',overflow:'hidden'}},
+        React.createElement('div', {style:{height:'100%',width:(Object.values(checked).filter(Boolean).length/Math.max(checklist.length,1))*100+'%',background:allChecked?'#10b981':'#3b82f6',borderRadius:'4px',transition:'width .3s'}})
+      ),
+      React.createElement('span', {style:{fontSize:'13px',color:'#6b7280'}}, Object.values(checked).filter(Boolean).length+'/'+checklist.length),
+      allChecked ? React.createElement('div', {style:{padding:'8px 20px',background:'#064e3b',color:'#6ee7b7',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, 'ðŸš€ CLEARED TO TRADE') : React.createElement('div', {style:{padding:'8px 20px',background:'#1e2d45',color:'#6b7280',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, 'ðŸš« NOT READY'),
+      React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:reset}, 'Reset')
+    )
+  );
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// NAV
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+const PAGES = [
+  {id:'overview', label:'Overview', icon:'ðŸ '},
+  {id:'portfolio', label:'Transactions', icon:'ðŸ“’'},
+  {id:'macro', label:'Macro', icon:'ðŸŒ'},
+  {id:'news', label:'News', icon:'ðŸ“°'},
+  {id:'sentiment', label:'Sentiment', icon:'ðŸ§ '},
+  {id:'watchlist', label:'Watchlist', icon:'ðŸ‘ï¸'},
+  {id:'earnings', label:'Earnings', icon:'ðŸ“…'},
+  {id:'lessons', label:'Lessons', icon:'ðŸ“š'},
+  {id:'checklist', label:'Checklist', icon:'âœ…'},
+];
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// APP ROOT
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function App() {
+  const [page, setPage] = useState('overview');
+  const [connected, setConnected] = useState(false);
+  const socketRef = useRef(null);
+  const [lastUpdate, setLastUpdate] = useState(null);
+
+  useEffect(() => {
+    try {
+      const socket = io('http://localhost:3001');
+      socketRef.current = socket;
+      socket.on('connect', () => setConnected(true));
+      socket.on('disconnect', () => setConnected(false));
+      socket.on('portfolio_broadcast', () => setLastUpdate(new Date()));
+      return () => socket.disconnect();
+    } catch(e) { console.warn('Socket.io not available'); }
+  }, []);
+
+  const renderPage = () => {
+    switch(page) {
+      case 'overview': return React.createElement(OverviewPage);
+      case 'portfolio': return React.createElement(PortfolioPage);
+      case 'macro': return React.createElement(MacroPage);
+      case 'news': return React.createElement(NewsPage);
+      case 'sentiment': return React.createElement(SentimentPage);
+      case 'watchlist': return React.createElement(WatchlistPage);
+      case 'earnings': return React.createElement(EarningsPage);
+      case 'lessons': return React.createElement(LessonsPage);
+      case 'checklist': return React.createElement(ChecklistPage);
+      default: return React.createElement(OverviewPage);
+    }
+  };
+
+  return React.createElement('div', {style:{display:'flex',minHeight:'100vh'}},
+    // Sidebar
+    React.createElement('div', {className:'sidebar'},
+      React.createElement('div', {style:{padding:'16px 12px',borderBottom:'1px solid #1e2d45'}},
+        React.createElement('div', {style:{fontWeight:'800',fontSize:'16px',color:'#3b82f6'}}, 'ðŸ’° GunVest'),
+        React.createElement('div', {style:{fontSize:'10px',color:'#6b7280',marginTop:'2px'}}, 'Portfolio Command Center'),
+        React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'4px',marginTop:'6px'}},
+          React.createElement('div', {style:{width:'6px',height:'6px',borderRadius:'50%',background:connected?'#10b981':'#6b7280'}}),
+          React.createElement('span', {style:{fontSize:'10px',color:'#6b7280'}}, connected?'Live':'Offline')
+        )
+      ),
+      React.createElement('nav', {style:{flex:1,padding:'8px 0'}},
+        PAGES.map(p => React.createElement('div', {key:p.id, className:`nav-link ${page===p.id?'active':''}`, onClick:()=>setPage(p.id)},
+          React.createElement('span', {style:{fontSize:'16px'}}, p.icon),
+          React.createElement('span', {className:'nav-label'}, p.label)
+        ))
+      ),
+      React.createElement('div', {style:{padding:'12px',borderTop:'1px solid #1e2d45',fontSize:'10px',color:'#374151'}},
+        React.createElement('div', null, 'ðŸŽ¯ $10,000 â†’ $1M'),
+        React.createElement('div', {style:{marginTop:'2px'}}, 'CAGR needed: ~25%'),
+        lastUpdate && React.createElement('div', {style:{marginTop:'4px',color:'#10b981'}}, 'âŸ³ '+lastUpdate.toLocaleTimeString())
+      )
+    ),
+
+    // Main content
+    React.createElement('div', {className:'main'},
+      renderPage()
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>

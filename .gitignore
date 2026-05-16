@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment
+.env
+.env.production
+backend/.env
+
+# Database & data
+backend/data/*.db
+backend/data/*.json
+backend/src/data/
+
+# Logs
+logs/
+*.log
+backend/logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+frontend/dist/
+build/
+
+# Claude internal
+.claude/
+.git_old/
+.git_new/
+
+# Docker volumes
+docker/data/
+
+# gateway
+gateway/.env
+
+# Private overrides (never commit real data)
+backend/src/config/portfolio.local.js
+backend/src/db/seed.local.js
+
