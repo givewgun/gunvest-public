@@ -1,5 +1,5 @@
-﻿/**
- * Portfolio configuration â€” public example.
+/**
+ * Portfolio configuration — public example.
  *
  * This is the public template. Real positions belong in
  * `portfolio.local.js` (gitignored). If that file exists at runtime its
@@ -57,7 +57,7 @@ const RULES = {
     { gainPct: 0.25, sellPct: 0.25, label: 'Take 25% profit' },
     { gainPct: 0.50, sellPct: 0.25, label: 'Take another 25%' },
     { gainPct: 1.00, sellPct: 0.25, label: 'Take another 25% (2x)' },
-    { gainPct: null,  sellPct: 0.25, label: 'Final 25% â€” trailing stop -15%' },
+    { gainPct: null,  sellPct: 0.25, label: 'Final 25% — trailing stop -15%' },
   ],
   maxPositionPct: 0.20,
   specMaxPct: 0.05,

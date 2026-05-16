@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>GunVest ðŸ’° Portfolio Command Center</title>
+<title>GunVest 💰 Portfolio Command Center</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.5.0/Recharts.js"></script>
@@ -37,7 +37,7 @@
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:center;justify-content:center;}
   .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;}
   .pulse{animation:pulse 2s infinite;} @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
-  .trend-up::before{content:'â–² ';color:var(--green);} .trend-down::before{content:'â–¼ ';color:var(--red);}
+  .trend-up::before{content:'▲ ';color:var(--green);} .trend-down::before{content:'▼ ';color:var(--red);}
   .sidebar{width:220px;min-height:100vh;background:#080d17;border-right:1px solid var(--border);display:flex;flex-direction:column;}
   .nav-link{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-radius:8px;margin:2px 8px;font-size:13px;color:var(--muted);transition:all .15s;}
   .nav-link:hover{background:var(--card2);color:var(--text);}
@@ -55,20 +55,20 @@
 const { useState, useEffect, useCallback, useRef, useMemo } = React;
 const { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadialBarChart, RadialBar } = Recharts;
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // CONFIG
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 const API = 'http://localhost:3001/api';
-const fmt = (n, d=2) => n == null ? 'â€”' : Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
-const fmtUSD = (n) => n == null ? 'â€”' : '$' + fmt(n, 2);
-const fmtPct = (n) => n == null ? 'â€”' : (n >= 0 ? '+' : '') + fmt(n, 2) + '%';
+const fmt = (n, d=2) => n == null ? '—' : Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtUSD = (n) => n == null ? '—' : '$' + fmt(n, 2);
+const fmtPct = (n) => n == null ? '—' : (n >= 0 ? '+' : '') + fmt(n, 2) + '%';
 const fmtK = (n) => n >= 1e6 ? '$' + fmt(n/1e6,2)+'M' : n >= 1e3 ? '$' + fmt(n/1e3,1)+'K' : fmtUSD(n);
 const clr = (n) => n >= 0 ? '#10b981' : '#ef4444';
 const COLORS = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#f97316'];
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // API HOOKS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function useApi(endpoint, deps=[], interval=0) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -102,13 +102,13 @@ async function apiDelete(endpoint) {
   return r.json();
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // SHARED COMPONENTS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function Loader() {
   return React.createElement('div', {style:{display:'flex',alignItems:'center',justifyContent:'center',padding:'3rem',color:'#6b7280'}},
     React.createElement('div', {style:{textAlign:'center'}},
-      React.createElement('div', {className:'pulse', style:{fontSize:'24px',marginBottom:'8px'}}, 'âŸ³'),
+      React.createElement('div', {className:'pulse', style:{fontSize:'24px',marginBottom:'8px'}}, '⟳'),
       React.createElement('div', {style:{fontSize:'13px'}}, 'Loading...')
     )
   );
@@ -136,7 +136,7 @@ function Modal({title, onClose, children}) {
     React.createElement('div', {className:'modal'},
       React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}},
         React.createElement('h3', {style:{fontWeight:'700',fontSize:'16px'}}, title),
-        React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:onClose}, 'âœ•')
+        React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:onClose}, '✕')
       ),
       children
     )
@@ -157,9 +157,9 @@ function SentimentBar({score, label}) {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: OVERVIEW
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function OverviewPage() {
   const {data:port, loading:pLoad} = useApi('/portfolio', [], 60);
   const {data:market, loading:mLoad} = useApi('/market', [], 120);
@@ -185,15 +185,15 @@ function OverviewPage() {
   return React.createElement('div', null,
     // Header
     React.createElement('div', {style:{marginBottom:'1.5rem'}},
-      React.createElement('h1', {style:{fontSize:'24px',fontWeight:'800',letterSpacing:'-0.5px'}}, 'ðŸŽ¯ Portfolio Command Center'),
+      React.createElement('h1', {style:{fontSize:'24px',fontWeight:'800',letterSpacing:'-0.5px'}}, '🎯 Portfolio Command Center'),
       React.createElement('p', {style:{color:'#6b7280',fontSize:'13px',marginTop:'4px'}},
-        `Last updated: ${new Date().toLocaleTimeString()} Â· Target: $1,000,000 USD`)
+        `Last updated: ${new Date().toLocaleTimeString()} · Target: $1,000,000 USD`)
     ),
 
     // Alerts
     flags.length > 0 && React.createElement('div', {style:{marginBottom:'1rem'}},
       flags.map((f,i) => React.createElement('div', {key:i, style:{background:'#7f1d1d22',border:'1px solid #7f1d1d',borderRadius:'8px',padding:'8px 14px',marginBottom:'6px',display:'flex',alignItems:'center',gap:'8px',fontSize:'13px'}},
-        React.createElement('span', null, 'âš ï¸'),
+        React.createElement('span', null, '⚠️'),
         React.createElement('span', {style:{color:'#fca5a5'}}, f.message),
         React.createElement('span', {className:'badge badge-red',style:{marginLeft:'auto'}}, f.type)
       ))
@@ -201,16 +201,16 @@ function OverviewPage() {
 
     // KPI Row
     React.createElement('div', {className:'grid-4', style:{marginBottom:'1rem'}},
-      React.createElement(KpiCard, {label:'Total Portfolio', value:fmtK(totalValue), sub:`${fmtPct(totalPLPct)} all-time`, subColor:clr(totalPLPct), icon:'ðŸ’¼'}),
-      React.createElement(KpiCard, {label:"Today's P/L", value:fmtUSD(dailyPL), sub:fmtPct(dailyPLPct), subColor:clr(dailyPLPct), icon:'ðŸ“ˆ'}),
-      React.createElement(KpiCard, {label:'Unrealized Gain', value:fmtUSD(totalPL), sub:`Cost: ${fmtK(totalCost)}`, icon:'ðŸ’Ž'}),
-      React.createElement(KpiCard, {label:'To $1M Goal', value:fmtK(1000000 - totalValue), sub:`${fmt((totalValue/1000000)*100,1)}% complete`, icon:'ðŸŽ¯'})
+      React.createElement(KpiCard, {label:'Total Portfolio', value:fmtK(totalValue), sub:`${fmtPct(totalPLPct)} all-time`, subColor:clr(totalPLPct), icon:'💼'}),
+      React.createElement(KpiCard, {label:"Today's P/L", value:fmtUSD(dailyPL), sub:fmtPct(dailyPLPct), subColor:clr(dailyPLPct), icon:'📈'}),
+      React.createElement(KpiCard, {label:'Unrealized Gain', value:fmtUSD(totalPL), sub:`Cost: ${fmtK(totalCost)}`, icon:'💎'}),
+      React.createElement(KpiCard, {label:'To $1M Goal', value:fmtK(1000000 - totalValue), sub:`${fmt((totalValue/1000000)*100,1)}% complete`, icon:'🎯'})
     ),
 
     // Progress bar to $1M
     React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
       React.createElement('div', {style:{display:'flex',justifyContent:'space-between',marginBottom:'8px'}},
-        React.createElement('span', {style:{fontSize:'13px',fontWeight:'600'}}, 'ðŸš€ Path to $1M'),
+        React.createElement('span', {style:{fontSize:'13px',fontWeight:'600'}}, '🚀 Path to $1M'),
         React.createElement('span', {style:{fontSize:'13px',color:'#6b7280'}}, `${fmtK(totalValue)} / $1,000,000`)
       ),
       React.createElement('div', {style:{height:'12px',background:'#1e2d45',borderRadius:'6px',overflow:'hidden'}},
@@ -226,7 +226,7 @@ function OverviewPage() {
     React.createElement('div', {className:'grid-2', style:{marginBottom:'1rem'}},
       // Holdings table
       React.createElement('div', {className:'card'},
-        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Holdings'),
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '📊 Holdings'),
         React.createElement('table', null,
           React.createElement('thead', null,
             React.createElement('tr', null,
@@ -259,7 +259,7 @@ function OverviewPage() {
       // Allocation pie + market overview
       React.createElement('div', null,
         React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
-          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ• Allocation'),
+          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '🍕 Allocation'),
           React.createElement(ResponsiveContainer, {width:'100%',height:200},
             React.createElement(PieChart, null,
               React.createElement(Pie, {data:pieData, cx:'50%', cy:'50%', innerRadius:50, outerRadius:80, paddingAngle:2, dataKey:'value'},
@@ -278,12 +278,12 @@ function OverviewPage() {
 
         // Market snapshot
         market && React.createElement('div', {className:'card'},
-          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, 'ðŸŒ Market'),
+          React.createElement('h3', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, '🌍 Market'),
           ['sp500','nasdaq','vix','gold','btc'].filter(k=>market[k]).map(k =>
             React.createElement('div', {key:k, style:{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid #0f1929'}},
               React.createElement('span', {style:{color:'#9ca3af',fontSize:'12px',textTransform:'uppercase'}}, k==='sp500'?'S&P500':k==='nasdaq'?'NASDAQ':k.toUpperCase()),
               React.createElement('div', {style:{textAlign:'right'}},
-                React.createElement('div', {style:{fontSize:'13px',fontWeight:'600'}}, market[k].price ? fmtUSD(market[k].price) : market[k].value || 'â€”'),
+                React.createElement('div', {style:{fontSize:'13px',fontWeight:'600'}}, market[k].price ? fmtUSD(market[k].price) : market[k].value || '—'),
                 market[k].changePct != null && React.createElement('div', {style:{fontSize:'11px',color:clr(market[k].changePct)}}, fmtPct(market[k].changePct))
               )
             )
@@ -294,7 +294,7 @@ function OverviewPage() {
 
     // History chart
     history && history.length > 1 && React.createElement('div', {className:'card'},
-      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“ˆ Portfolio Value History'),
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '📈 Portfolio Value History'),
       React.createElement(ResponsiveContainer, {width:'100%',height:200},
         React.createElement(AreaChart, {data:history},
           React.createElement('defs', null,
@@ -314,9 +314,9 @@ function OverviewPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: PORTFOLIO (edit transactions)
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function PortfolioPage() {
   const {data:txns, loading, refetch} = useApi('/transactions?limit=200', []);
   const [showModal, setShowModal] = useState(false);
@@ -355,7 +355,7 @@ function PortfolioPage() {
   return React.createElement('div', null,
     React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}},
       React.createElement('div', null,
-        React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, 'ðŸ“’ Transaction Ledger'),
+        React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, '📒 Transaction Ledger'),
         React.createElement('p', {style:{color:'#6b7280',fontSize:'13px'}}, 'All buys, sells, deposits, withdrawals')
       ),
       React.createElement('button', {className:'btn btn-primary', onClick:openNew}, '+ Add Transaction')
@@ -375,16 +375,16 @@ function PortfolioPage() {
           filtered.map(t => React.createElement('tr', {key:t.id},
             React.createElement('td', {style:{color:'#9ca3af',fontSize:'12px'}}, t.date),
             React.createElement('td', null, React.createElement(Badge, {type:typeColor[t.type]||'blue'}, t.type)),
-            React.createElement('td', {style:{fontWeight:'700'}}, t.ticker||'â€”'),
-            React.createElement('td', null, t.shares ? fmt(t.shares,4) : 'â€”'),
-            React.createElement('td', null, t.price ? fmtUSD(t.price) : 'â€”'),
-            React.createElement('td', {style:{color:'#6b7280'}}, t.fees ? fmtUSD(t.fees) : 'â€”'),
-            React.createElement('td', {style:{fontWeight:'600'}}, t.amount ? fmtUSD(t.amount) : t.shares&&t.price ? fmtUSD(t.shares*t.price) : 'â€”'),
+            React.createElement('td', {style:{fontWeight:'700'}}, t.ticker||'—'),
+            React.createElement('td', null, t.shares ? fmt(t.shares,4) : '—'),
+            React.createElement('td', null, t.price ? fmtUSD(t.price) : '—'),
+            React.createElement('td', {style:{color:'#6b7280'}}, t.fees ? fmtUSD(t.fees) : '—'),
+            React.createElement('td', {style:{fontWeight:'600'}}, t.amount ? fmtUSD(t.amount) : t.shares&&t.price ? fmtUSD(t.shares*t.price) : '—'),
             React.createElement('td', {style:{color:'#6b7280',maxWidth:'160px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}, t.notes||''),
             React.createElement('td', null,
               React.createElement('div', {style:{display:'flex',gap:'6px'}},
-                React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:()=>openEdit(t)}, 'âœï¸'),
-                React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>del(t.id)}, 'ðŸ—‘')
+                React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:()=>openEdit(t)}, '✏️'),
+                React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>del(t.id)}, '🗑')
               )
             )
           ))
@@ -443,9 +443,9 @@ function PortfolioPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: MARKET / MACRO
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function MacroPage() {
   const {data:macro, loading} = useApi('/macro', [], 300);
   const {data:market} = useApi('/market', [], 120);
@@ -461,12 +461,12 @@ function MacroPage() {
   const riskColor = {LOW:'#10b981',MODERATE:'#f59e0b',HIGH:'#ef4444',EXTREME:'#dc2626'}[risk.level] || '#6b7280';
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸŒ Macro Environment'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '🌍 Macro Environment'),
 
     // Risk Environment Card
     React.createElement('div', {className:'card', style:{marginBottom:'1rem',borderColor:riskColor}},
       React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'16px'}},
-        React.createElement('div', {style:{fontSize:'40px'}}, risk.level==='LOW'?'ðŸŸ¢':risk.level==='MODERATE'?'ðŸŸ¡':risk.level==='HIGH'?'ðŸ”´':'ðŸ’€'),
+        React.createElement('div', {style:{fontSize:'40px'}}, risk.level==='LOW'?'🟢':risk.level==='MODERATE'?'🟡':risk.level==='HIGH'?'🔴':'💀'),
         React.createElement('div', null,
           React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',textTransform:'uppercase'}}, 'Market Risk Environment'),
           React.createElement('div', {style:{fontSize:'24px',fontWeight:'800',color:riskColor}}, risk.level || 'UNKNOWN'),
@@ -480,26 +480,26 @@ function MacroPage() {
 
     // Indicators Grid
     React.createElement('div', {className:'grid-4', style:{marginBottom:'1rem'}},
-      React.createElement(KpiCard, {label:'VIX', value:vix.value ? fmt(vix.value,1) : 'â€”', sub:vix.level, subColor:vix.level==='FEAR'||vix.level==='EXTREME FEAR'?'#ef4444':'#10b981', icon:'ðŸ˜¨'}),
-      React.createElement(KpiCard, {label:'10Y Yield', value:yields.ten_year ? fmt(yields.ten_year,2)+'%' : 'â€”', sub:yields.spread ? 'Spread: '+fmt(yields.spread,2)+'%' : '', icon:'ðŸ“Š'}),
-      React.createElement(KpiCard, {label:'S&P 500', value:m.sp500?.price ? fmtUSD(m.sp500.price) : 'â€”', sub:m.sp500?.changePct ? fmtPct(m.sp500.changePct) : '', subColor:m.sp500?.changePct>=0?'#10b981':'#ef4444', icon:'ðŸ“ˆ'}),
-      React.createElement(KpiCard, {label:'DXY (Dollar)', value:m.dxy?.price ? fmt(m.dxy.price,2) : 'â€”', sub:m.dxy?.changePct ? fmtPct(m.dxy.changePct) : '', icon:'ðŸ’µ'})
+      React.createElement(KpiCard, {label:'VIX', value:vix.value ? fmt(vix.value,1) : '—', sub:vix.level, subColor:vix.level==='FEAR'||vix.level==='EXTREME FEAR'?'#ef4444':'#10b981', icon:'😨'}),
+      React.createElement(KpiCard, {label:'10Y Yield', value:yields.ten_year ? fmt(yields.ten_year,2)+'%' : '—', sub:yields.spread ? 'Spread: '+fmt(yields.spread,2)+'%' : '', icon:'📊'}),
+      React.createElement(KpiCard, {label:'S&P 500', value:m.sp500?.price ? fmtUSD(m.sp500.price) : '—', sub:m.sp500?.changePct ? fmtPct(m.sp500.changePct) : '', subColor:m.sp500?.changePct>=0?'#10b981':'#ef4444', icon:'📈'}),
+      React.createElement(KpiCard, {label:'DXY (Dollar)', value:m.dxy?.price ? fmt(m.dxy.price,2) : '—', sub:m.dxy?.changePct ? fmtPct(m.dxy.changePct) : '', icon:'💵'})
     ),
 
     React.createElement('div', {className:'grid-2'},
       // VIX Detail
       React.createElement('div', {className:'card'},
-        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Key Indicators'),
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '📊 Key Indicators'),
         [
-          {label:'Gold', val:m.gold?.price, chg:m.gold?.changePct, icon:'ðŸ¥‡'},
-          {label:'Oil (WTI)', val:m.oil?.price, chg:m.oil?.changePct, icon:'ðŸ›¢ï¸'},
-          {label:'BTC', val:m.btc?.price, chg:m.btc?.changePct, icon:'â‚¿'},
-          {label:'ETH', val:m.eth?.price, chg:m.eth?.changePct, icon:'âŸ '},
-          {label:'NASDAQ', val:m.nasdaq?.price, chg:m.nasdaq?.changePct, icon:'ðŸ’»'},
+          {label:'Gold', val:m.gold?.price, chg:m.gold?.changePct, icon:'🥇'},
+          {label:'Oil (WTI)', val:m.oil?.price, chg:m.oil?.changePct, icon:'🛢️'},
+          {label:'BTC', val:m.btc?.price, chg:m.btc?.changePct, icon:'₿'},
+          {label:'ETH', val:m.eth?.price, chg:m.eth?.changePct, icon:'⟠'},
+          {label:'NASDAQ', val:m.nasdaq?.price, chg:m.nasdaq?.changePct, icon:'💻'},
         ].map(r => React.createElement('div', {key:r.label, style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #0f1929'}},
           React.createElement('span', {style:{fontSize:'13px'}}, r.icon+' '+r.label),
           React.createElement('div', {style:{textAlign:'right'}},
-            React.createElement('div', {style:{fontWeight:'600',fontSize:'13px'}}, r.val ? fmtUSD(r.val) : 'â€”'),
+            React.createElement('div', {style:{fontWeight:'600',fontSize:'13px'}}, r.val ? fmtUSD(r.val) : '—'),
             r.chg != null && React.createElement('div', {style:{fontSize:'11px',color:clr(r.chg)}}, fmtPct(r.chg))
           )
         ))
@@ -507,7 +507,7 @@ function MacroPage() {
 
       // Fed Watch
       React.createElement('div', {className:'card'},
-        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ¦ Fed Watch & Analysis'),
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '🏦 Fed Watch & Analysis'),
         fedWatch ? React.createElement('div', null,
           React.createElement('div', {style:{marginBottom:'12px'}},
             React.createElement('div', {style:{fontSize:'12px',color:'#6b7280'}}, 'Next Meeting Expectations'),
@@ -529,7 +529,7 @@ function MacroPage() {
         ) : React.createElement('div', {style:{color:'#6b7280',fontSize:'13px'}}, 'Fed Watch data unavailable'),
 
         macro?.macroAnalysis && React.createElement('div', {style:{marginTop:'12px',padding:'10px',background:'#0d1526',borderRadius:'8px'}},
-          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',marginBottom:'4px'}}, 'ðŸ“ Macro Analysis'),
+          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280',marginBottom:'4px'}}, '📝 Macro Analysis'),
           React.createElement('div', {style:{fontSize:'12px',color:'#d1d5db',lineHeight:'1.6'}}, macro.macroAnalysis)
         )
       )
@@ -537,9 +537,9 @@ function MacroPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: NEWS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function NewsPage() {
   const [activeTab, setActiveTab] = useState('market');
   const [tickerInput, setTickerInput] = useState('NVDA');
@@ -553,17 +553,17 @@ function NewsPage() {
     React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:'12px'}},
       React.createElement('div', {style:{flex:1}},
         React.createElement('div', {style:{fontWeight:'600',fontSize:'13px',marginBottom:'4px',lineHeight:'1.4'}}, item.headline||item.title),
-        React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, [item.source, item.datetime ? new Date(item.datetime*1000).toLocaleString() : item.date].filter(Boolean).join(' Â· '))
+        React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, [item.source, item.datetime ? new Date(item.datetime*1000).toLocaleString() : item.date].filter(Boolean).join(' · '))
       ),
-      item.sentiment != null && React.createElement('div', {style:{fontSize:'18px',flexShrink:0}}, item.sentiment>0.1?'ðŸ˜Š':item.sentiment<-0.1?'ðŸ˜Ÿ':'ðŸ˜')
+      item.sentiment != null && React.createElement('div', {style:{fontSize:'18px',flexShrink:0}}, item.sentiment>0.1?'😊':item.sentiment<-0.1?'😟':'😐')
     ),
     item.summary && React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af',marginTop:'6px',lineHeight:'1.5'}}, item.summary.slice(0,180)+'...')
   );
 
-  const tabs = [{id:'market',label:'ðŸ“° Market'},{id:'macro',label:'ðŸ›ï¸ Macro'},{id:'ticker',label:'ðŸ” By Ticker'}];
+  const tabs = [{id:'market',label:'📰 Market'},{id:'macro',label:'🏛️ Macro'},{id:'ticker',label:'🔍 By Ticker'}];
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“° News Feed'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '📰 News Feed'),
 
     React.createElement('div', {style:{display:'flex',gap:'8px',marginBottom:'1rem'}},
       tabs.map(t => React.createElement('button', {key:t.id, className:`btn ${activeTab===t.id?'btn-primary':'btn-ghost'}`, onClick:()=>setActiveTab(t.id)}, t.label))
@@ -580,9 +580,9 @@ function NewsPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: SENTIMENT
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function SentimentPage() {
   const MY_TICKERS = ['NVDA','MSFT','META','TSM','AVGO','AMZN','APP','PLTR'];
   const [selectedTicker, setSelectedTicker] = useState('NVDA');
@@ -594,12 +594,12 @@ function SentimentPage() {
   const fngLabel = (v) => v >= 75 ? 'Extreme Greed' : v >= 60 ? 'Greed' : v >= 40 ? 'Neutral' : v >= 25 ? 'Fear' : 'Extreme Fear';
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ§  Sentiment Analysis'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '🧠 Sentiment Analysis'),
 
     React.createElement('div', {className:'grid-2', style:{marginBottom:'1rem'}},
       // Crypto Fear & Greed
       React.createElement('div', {className:'card'},
-        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ˜± Crypto Fear & Greed Index'),
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '😱 Crypto Fear & Greed Index'),
         fng ? React.createElement('div', {style:{textAlign:'center',padding:'1rem'}},
           React.createElement('div', {style:{fontSize:'72px',fontWeight:'800',color:fngColor(fng.value)}}, fng.value),
           React.createElement('div', {style:{fontSize:'18px',fontWeight:'600',color:fngColor(fng.value),marginBottom:'4px'}}, fngLabel(fng.value)),
@@ -618,7 +618,7 @@ function SentimentPage() {
 
       // Ticker selector + composite score
       React.createElement('div', {className:'card'},
-        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“Š Stock Sentiment by Ticker'),
+        React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '📊 Stock Sentiment by Ticker'),
         React.createElement('div', {style:{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:'12px'}},
           MY_TICKERS.map(t => React.createElement('button', {key:t, className:`btn btn-sm ${selectedTicker===t?'btn-primary':'btn-ghost'}`, onClick:()=>setSelectedTicker(t)}, t))
         ),
@@ -637,34 +637,34 @@ function SentimentPage() {
 
     // Social buzz detail
     social && React.createElement('div', {className:'card'},
-      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, `ðŸ’¬ Social Buzz: ${selectedTicker}`),
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, `💬 Social Buzz: ${selectedTicker}`),
       React.createElement('div', {className:'grid-3'},
         React.createElement('div', {className:'card2', style:{textAlign:'center'}},
           React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.bullCount||0),
-          React.createElement('div', {style:{fontSize:'11px',color:'#10b981'}}, 'ðŸ‚ Bullish')
+          React.createElement('div', {style:{fontSize:'11px',color:'#10b981'}}, '🐂 Bullish')
         ),
         React.createElement('div', {className:'card2', style:{textAlign:'center'}},
           React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.bearCount||0),
-          React.createElement('div', {style:{fontSize:'11px',color:'#ef4444'}}, 'ðŸ» Bearish')
+          React.createElement('div', {style:{fontSize:'11px',color:'#ef4444'}}, '🐻 Bearish')
         ),
         React.createElement('div', {className:'card2', style:{textAlign:'center'}},
           React.createElement('div', {style:{fontSize:'24px',fontWeight:'700'}}, social.totalMessages||0),
-          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, 'ðŸ’¬ Messages')
+          React.createElement('div', {style:{fontSize:'11px',color:'#6b7280'}}, '💬 Messages')
         )
       ),
       social.messages && React.createElement('div', {style:{marginTop:'12px'}},
         social.messages.slice(0,5).map((m,i) => React.createElement('div', {key:i, className:'card2', style:{marginBottom:'6px'}},
           React.createElement('div', {style:{fontSize:'12px',lineHeight:'1.5'}}, m.body),
-          React.createElement('div', {style:{fontSize:'10px',color:'#6b7280',marginTop:'4px'}}, m.username+' Â· '+m.sentiment)
+          React.createElement('div', {style:{fontSize:'10px',color:'#6b7280',marginTop:'4px'}}, m.username+' · '+m.sentiment)
         ))
       )
     )
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: WATCHLIST
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function WatchlistPage() {
   const {data:watchlist, loading, refetch} = useApi('/watchlist', [], 120);
   const [showAdd, setShowAdd] = useState(false);
@@ -686,7 +686,7 @@ function WatchlistPage() {
 
   return React.createElement('div', null,
     React.createElement('div', {style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}},
-      React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, 'ðŸ‘ï¸ Watchlist'),
+      React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800'}}, '👁️ Watchlist'),
       React.createElement('button', {className:'btn btn-primary', onClick:()=>setShowAdd(true)}, '+ Add Ticker')
     ),
 
@@ -699,14 +699,14 @@ function WatchlistPage() {
         React.createElement('div', {style:{flex:1}},
           React.createElement('div', {style:{fontSize:'13px',color:'#d1d5db',marginBottom:'4px'}}, item.thesis),
           React.createElement('div', {style:{display:'flex',gap:'6px',alignItems:'center'}},
-            React.createElement(Badge, {type:'blue'}, item.category||'â€”')
+            React.createElement(Badge, {type:'blue'}, item.category||'—')
           )
         ),
         React.createElement('div', {style:{textAlign:'right',minWidth:'100px'}},
-          React.createElement('div', {style:{fontSize:'18px',fontWeight:'700'}}, item.currentPrice ? fmtUSD(item.currentPrice) : 'â€”'),
+          React.createElement('div', {style:{fontSize:'18px',fontWeight:'700'}}, item.currentPrice ? fmtUSD(item.currentPrice) : '—'),
           item.changePct != null && React.createElement('div', {style:{fontSize:'12px',color:clr(item.changePct)}}, fmtPct(item.changePct))
         ),
-        React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>removeItem(item.ticker)}, 'âœ•')
+        React.createElement('button', {className:'btn btn-danger btn-sm', onClick:()=>removeItem(item.ticker)}, '✕')
       ))
     ),
 
@@ -743,9 +743,9 @@ function WatchlistPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: EARNINGS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function EarningsPage() {
   const {data:earnings, loading} = useApi('/earnings', [], 3600);
 
@@ -755,7 +755,7 @@ function EarningsPage() {
   };
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“… Earnings Calendar'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '📅 Earnings Calendar'),
 
     loading ? React.createElement(Loader) : React.createElement('div', null,
       (!earnings||earnings.length===0) && React.createElement('div', {className:'card', style:{textAlign:'center',color:'#6b7280',padding:'3rem'}}, 'No upcoming earnings data available'),
@@ -770,8 +770,8 @@ function EarningsPage() {
           ),
           React.createElement('div', {style:{flex:1}},
             React.createElement('div', {style:{fontWeight:'700',fontSize:'16px'}}, e.ticker),
-            React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af'}}, e.timing||'' + (e.quarter ? ` Â· ${e.quarter}` : '')),
-            e.inPortfolio && React.createElement(Badge, {type:'green'}, 'ðŸ“Š In Portfolio')
+            React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af'}}, e.timing||'' + (e.quarter ? ` · ${e.quarter}` : '')),
+            e.inPortfolio && React.createElement(Badge, {type:'green'}, '📊 In Portfolio')
           ),
           React.createElement('div', {style:{textAlign:'right'}},
             e.epsEstimate && React.createElement('div', null,
@@ -785,9 +785,9 @@ function EarningsPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: LESSONS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function LessonsPage() {
   const {data} = useApi('/lessons', []);
   const {data:rules} = useApi('/rules', []);
@@ -799,13 +799,13 @@ function LessonsPage() {
   const catColor = {mindset:'purple',risk:'red',behavior:'yellow',tax:'blue',system:'green'};
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'ðŸ“š Lessons & Rules'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '📚 Lessons & Rules'),
 
     // Identity affirmations
     identity.length > 0 && React.createElement('div', {className:'card', style:{marginBottom:'1rem',background:'linear-gradient(135deg,#1a1a3e,#0d1526)',borderColor:'#3b82f6'}},
-      React.createElement('div', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, 'ðŸ’ª Your Investor Identity'),
+      React.createElement('div', {style:{fontWeight:'700',marginBottom:'10px',fontSize:'14px'}}, '💪 Your Investor Identity'),
       React.createElement('div', {style:{display:'grid',gap:'6px'}},
-        identity.map((id,i) => React.createElement('div', {key:i, style:{fontSize:'13px',color:'#93c5fd',padding:'6px 0',borderBottom:'1px solid #1e3a5f'}}, 'âœ“ '+id))
+        identity.map((id,i) => React.createElement('div', {key:i, style:{fontSize:'13px',color:'#93c5fd',padding:'6px 0',borderBottom:'1px solid #1e3a5f'}}, '✓ '+id))
       )
     ),
 
@@ -813,18 +813,18 @@ function LessonsPage() {
     React.createElement('div', {style:{display:'grid',gap:'10px',marginBottom:'1rem'}},
       lessons.map((l,i) => React.createElement('div', {key:i, className:'card', style:{cursor:'pointer',borderLeft:`3px solid ${catColor[l.category]?`var(--${catColor[l.category]})`:'#3b82f6'}`}, onClick:()=>setActiveLesson(activeLesson===i?null:i)},
         React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'12px'}},
-          React.createElement('div', {style:{fontSize:'24px'}}, l.icon||'ðŸ“–'),
+          React.createElement('div', {style:{fontSize:'24px'}}, l.icon||'📖'),
           React.createElement('div', {style:{flex:1}},
             React.createElement('div', {style:{fontWeight:'700',fontSize:'14px'}}, l.title),
             React.createElement('div', {style:{fontSize:'12px',color:'#9ca3af',marginTop:'2px'}}, l.trigger||'')
           ),
           React.createElement(Badge, {type:catColor[l.category]||'blue'}, l.category),
-          React.createElement('span', {style:{color:'#6b7280'}}, activeLesson===i?'â–²':'â–¼')
+          React.createElement('span', {style:{color:'#6b7280'}}, activeLesson===i?'▲':'▼')
         ),
         activeLesson===i && React.createElement('div', {style:{marginTop:'12px',padding:'12px',background:'#0d1526',borderRadius:'8px'}},
           React.createElement('div', {style:{fontSize:'13px',color:'#d1d5db',lineHeight:'1.7',marginBottom:'10px'}}, l.lesson),
           l.action && React.createElement('div', {style:{marginTop:'8px',padding:'8px',background:'#1a2235',borderRadius:'6px',fontSize:'12px',color:'#6ee7b7'}},
-            'âœ… Action: '+l.action
+            '✅ Action: '+l.action
           )
         )
       ))
@@ -832,7 +832,7 @@ function LessonsPage() {
 
     // Rules
     rules && React.createElement('div', {className:'card'},
-      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, 'ðŸ“‹ Portfolio Rules'),
+      React.createElement('h3', {style:{fontWeight:'700',marginBottom:'12px',fontSize:'14px'}}, '📋 Portfolio Rules'),
       React.createElement('div', {style:{display:'grid',gap:'6px'}},
         Object.entries(rules.rules||{}).map(([k,v]) => React.createElement('div', {key:k, style:{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'#0d1526',borderRadius:'6px',fontSize:'13px'}},
           React.createElement('span', {style:{color:'#9ca3af',textTransform:'capitalize'}}, k.replace(/_/g,' ')),
@@ -843,9 +843,9 @@ function LessonsPage() {
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // PAGE: PRE-TRADE CHECKLIST
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function ChecklistPage() {
   const {data} = useApi('/checklist', []);
   const [checked, setChecked] = useState({});
@@ -858,17 +858,17 @@ function ChecklistPage() {
   const reset = () => { setChecked({}); setTradeNote(''); };
 
   return React.createElement('div', null,
-    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, 'âœ… Pre-Trade Checklist'),
+    React.createElement('h1', {style:{fontSize:'22px',fontWeight:'800',marginBottom:'1.5rem'}}, '✅ Pre-Trade Checklist'),
 
     React.createElement('div', {style:{marginBottom:'1rem',padding:'12px 16px',background:'#064e3b22',border:'1px solid #064e3b',borderRadius:'8px',fontSize:'13px',color:'#6ee7b7'}},
-      'ðŸ§˜ Slow down. Answer honestly. No trade until all boxes checked.'
+      '🧘 Slow down. Answer honestly. No trade until all boxes checked.'
     ),
 
     React.createElement('div', {style:{display:'grid',gap:'8px',marginBottom:'1rem'}},
       checklist.map((item,i) => React.createElement('div', {key:i, className:'card', style:{cursor:'pointer',opacity:checked[i]?0.7:1,borderColor:checked[i]?'#064e3b':'var(--border)'}, onClick:()=>toggle(i)},
         React.createElement('div', {style:{display:'flex',gap:'12px',alignItems:'flex-start'}},
           React.createElement('div', {style:{width:'20px',height:'20px',borderRadius:'4px',border:`2px solid ${checked[i]?'#10b981':'#374151'}`,background:checked[i]?'#10b981':'transparent',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginTop:'1px'}},
-            checked[i] && React.createElement('span', {style:{color:'white',fontSize:'12px',fontWeight:'800'}}, 'âœ“')
+            checked[i] && React.createElement('span', {style:{color:'white',fontSize:'12px',fontWeight:'800'}}, '✓')
           ),
           React.createElement('div', null,
             React.createElement('div', {style:{fontWeight:'600',fontSize:'13px',marginBottom:'2px'}}, item.question||item),
@@ -879,7 +879,7 @@ function ChecklistPage() {
     ),
 
     React.createElement('div', {className:'card', style:{marginBottom:'1rem'}},
-      React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'6px'}}, 'ðŸ“ Trade Notes (What\'s the thesis?)'),
+      React.createElement('label', {style:{fontSize:'12px',color:'#6b7280',display:'block',marginBottom:'6px'}}, '📝 Trade Notes (What\'s the thesis?)'),
       React.createElement('textarea', {rows:4, placeholder:'Why am I making this trade? What\'s my thesis, target, and exit plan?', value:tradeNote, onChange:e=>setTradeNote(e.target.value)})
     ),
 
@@ -888,30 +888,30 @@ function ChecklistPage() {
         React.createElement('div', {style:{height:'100%',width:(Object.values(checked).filter(Boolean).length/Math.max(checklist.length,1))*100+'%',background:allChecked?'#10b981':'#3b82f6',borderRadius:'4px',transition:'width .3s'}})
       ),
       React.createElement('span', {style:{fontSize:'13px',color:'#6b7280'}}, Object.values(checked).filter(Boolean).length+'/'+checklist.length),
-      allChecked ? React.createElement('div', {style:{padding:'8px 20px',background:'#064e3b',color:'#6ee7b7',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, 'ðŸš€ CLEARED TO TRADE') : React.createElement('div', {style:{padding:'8px 20px',background:'#1e2d45',color:'#6b7280',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, 'ðŸš« NOT READY'),
+      allChecked ? React.createElement('div', {style:{padding:'8px 20px',background:'#064e3b',color:'#6ee7b7',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, '🚀 CLEARED TO TRADE') : React.createElement('div', {style:{padding:'8px 20px',background:'#1e2d45',color:'#6b7280',borderRadius:'8px',fontWeight:'700',fontSize:'13px'}}, '🚫 NOT READY'),
       React.createElement('button', {className:'btn btn-ghost btn-sm', onClick:reset}, 'Reset')
     )
   );
 }
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // NAV
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 const PAGES = [
-  {id:'overview', label:'Overview', icon:'ðŸ '},
-  {id:'portfolio', label:'Transactions', icon:'ðŸ“’'},
-  {id:'macro', label:'Macro', icon:'ðŸŒ'},
-  {id:'news', label:'News', icon:'ðŸ“°'},
-  {id:'sentiment', label:'Sentiment', icon:'ðŸ§ '},
-  {id:'watchlist', label:'Watchlist', icon:'ðŸ‘ï¸'},
-  {id:'earnings', label:'Earnings', icon:'ðŸ“…'},
-  {id:'lessons', label:'Lessons', icon:'ðŸ“š'},
-  {id:'checklist', label:'Checklist', icon:'âœ…'},
+  {id:'overview', label:'Overview', icon:'🏠'},
+  {id:'portfolio', label:'Transactions', icon:'📒'},
+  {id:'macro', label:'Macro', icon:'🌍'},
+  {id:'news', label:'News', icon:'📰'},
+  {id:'sentiment', label:'Sentiment', icon:'🧠'},
+  {id:'watchlist', label:'Watchlist', icon:'👁️'},
+  {id:'earnings', label:'Earnings', icon:'📅'},
+  {id:'lessons', label:'Lessons', icon:'📚'},
+  {id:'checklist', label:'Checklist', icon:'✅'},
 ];
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 // APP ROOT
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ══════════════════════════════════════════════════════════════
 function App() {
   const [page, setPage] = useState('overview');
   const [connected, setConnected] = useState(false);
@@ -948,7 +948,7 @@ function App() {
     // Sidebar
     React.createElement('div', {className:'sidebar'},
       React.createElement('div', {style:{padding:'16px 12px',borderBottom:'1px solid #1e2d45'}},
-        React.createElement('div', {style:{fontWeight:'800',fontSize:'16px',color:'#3b82f6'}}, 'ðŸ’° GunVest'),
+        React.createElement('div', {style:{fontWeight:'800',fontSize:'16px',color:'#3b82f6'}}, '💰 GunVest'),
         React.createElement('div', {style:{fontSize:'10px',color:'#6b7280',marginTop:'2px'}}, 'Portfolio Command Center'),
         React.createElement('div', {style:{display:'flex',alignItems:'center',gap:'4px',marginTop:'6px'}},
           React.createElement('div', {style:{width:'6px',height:'6px',borderRadius:'50%',background:connected?'#10b981':'#6b7280'}}),
@@ -962,9 +962,9 @@ function App() {
         ))
       ),
       React.createElement('div', {style:{padding:'12px',borderTop:'1px solid #1e2d45',fontSize:'10px',color:'#374151'}},
-        React.createElement('div', null, 'ðŸŽ¯ $10,000 â†’ $1M'),
+        React.createElement('div', null, '🎯 $10,000 → $1M'),
         React.createElement('div', {style:{marginTop:'2px'}}, 'CAGR needed: ~25%'),
-        lastUpdate && React.createElement('div', {style:{marginTop:'4px',color:'#10b981'}}, 'âŸ³ '+lastUpdate.toLocaleTimeString())
+        lastUpdate && React.createElement('div', {style:{marginTop:'4px',color:'#10b981'}}, '⟳ '+lastUpdate.toLocaleTimeString())
       )
     ),
 

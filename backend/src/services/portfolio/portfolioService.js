@@ -1,4 +1,4 @@
-﻿const { query } = require('../../db/database');
+const { query } = require('../../db/database');
 const { PROFILE: __PROFILE_PUB__ } = require('../../config/portfolio');
 const { getStockPrices, getCryptoPrices } = require('../market/priceService');
 const logger = require('../../utils/logger');
@@ -35,7 +35,7 @@ async function computePositions() {
     }
     const p = positions[t.ticker];
 
-    // pg returns NUMERIC as strings â€” coerce to numbers
+    // pg returns NUMERIC as strings — coerce to numbers
     const shares = parseFloat(t.shares) || 0;
     const price = parseFloat(t.price) || 0;
     const fees = parseFloat(t.fees) || 0;
@@ -53,7 +53,7 @@ async function computePositions() {
     } else if (t.type === 'DIVIDEND') {
       p.dividends += Math.abs(amount);
     }
-    // SPLIT: not yet handled â€” extend here if needed
+    // SPLIT: not yet handled — extend here if needed
   }
 
   return Object.values(positions).filter(p => p.shares > 0.0001);
@@ -187,34 +187,34 @@ async function getHealthCheck() {
       flags.push({
         type: 'critical',
         ticker: p.ticker,
-        message: `${p.ticker} hit 2Ã— trim trigger at $${p.price.toFixed(2)} â€” consider scaling out 25%`,
+        message: `${p.ticker} hit 2× trim trigger at $${p.price.toFixed(2)} — consider scaling out 25%`,
       });
     } else if (p.nearTrim) {
       flags.push({
         type: 'warning',
         ticker: p.ticker,
-        message: `${p.ticker} at 85% of 2Ã— trigger ($${p.trimPrice.toFixed(2)}) â€” prep trim plan`,
+        message: `${p.ticker} at 85% of 2× trigger ($${p.trimPrice.toFixed(2)}) — prep trim plan`,
       });
     }
     if (p.dailyPct <= -5) {
       flags.push({
         type: 'warning',
         ticker: p.ticker,
-        message: `${p.ticker} down ${p.dailyPct.toFixed(1)}% today â€” check thesis`,
+        message: `${p.ticker} down ${p.dailyPct.toFixed(1)}% today — check thesis`,
       });
     }
     if (p.weight > 20) {
       flags.push({
         type: 'warning',
         ticker: p.ticker,
-        message: `${p.ticker} is ${p.weight.toFixed(1)}% of portfolio â€” over 20% max`,
+        message: `${p.ticker} is ${p.weight.toFixed(1)}% of portfolio — over 20% max`,
       });
     }
     if (p.plPct <= -25 && ['Speculative', 'AI/Defense'].includes(CATEGORY_MAP_FOR_HEALTH[p.ticker])) {
       flags.push({
         type: 'critical',
         ticker: p.ticker,
-        message: `${p.ticker} down ${p.plPct.toFixed(1)}% unrealized â€” review stop-loss rule`,
+        message: `${p.ticker} down ${p.plPct.toFixed(1)}% unrealized — review stop-loss rule`,
       });
     }
   }
@@ -223,7 +223,7 @@ async function getHealthCheck() {
     flags.push({
       type: 'info',
       ticker: null,
-      message: `${snap.goalProgress.toFixed(1)}% of $1M goal â€” keep DCA running`,
+      message: `${snap.goalProgress.toFixed(1)}% of $1M goal — keep DCA running`,
     });
   }
 
@@ -305,9 +305,9 @@ async function saveSnapshot() {
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────────────────────
 // Transaction CRUD
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────────────────────
 
 async function getTransactions({ limit = 200, ticker, type } = {}) {
   let q = 'SELECT * FROM transactions WHERE 1=1';
@@ -377,9 +377,9 @@ async function getTransactionById(id) {
   return rows[0] || null;
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────────────────────
 // Watchlist CRUD
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────────────────────
 
 async function getWatchlist() {
   const { rows } = await query('SELECT * FROM watchlist ORDER BY conviction DESC, ticker ASC');

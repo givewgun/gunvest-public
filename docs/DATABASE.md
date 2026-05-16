@@ -1,4 +1,4 @@
-﻿# GunVest â€” Database Design Document
+# GunVest — Database Design Document
 
 **Version:** 2.0 (PostgreSQL)
 **Author:** Example User
@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-GunVest uses **PostgreSQL** as its primary data store. The schema is designed around a **transaction-based ledger** model â€” portfolio positions are never stored directly but always computed from the transaction history using FIFO cost basis. This ensures consistency and auditability.
+GunVest uses **PostgreSQL** as its primary data store. The schema is designed around a **transaction-based ledger** model — portfolio positions are never stored directly but always computed from the transaction history using FIFO cost basis. This ensures consistency and auditability.
 
 The schema is **multi-user ready**: every user-owned table includes a `user_id` foreign key referencing the `users` table. Currently a single default user (id=1) is used, but the schema supports Google OAuth and multi-tenant isolation when authentication is added.
 
@@ -32,92 +32,92 @@ Connection pooling is managed by `node-postgres` (`pg.Pool`). The pool is initia
 ## 3. Entity-Relationship Diagram
 
 ```
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚     users        â”‚
-â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-â”‚ id (PK)         â”‚â—„â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ email (UNIQUE)  â”‚                                        â”‚
-â”‚ display_name    â”‚                                        â”‚
-â”‚ google_id       â”‚                                        â”‚
-â”‚ auth_provider   â”‚                                        â”‚
-â”‚ is_active       â”‚                                        â”‚
-â”‚ created_at      â”‚                                        â”‚
-â”‚ updated_at      â”‚                                        â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                                        â”‚
-         â”‚                                                  â”‚
-         â”‚ 1:N                                              â”‚
-         â–¼                                                  â”‚
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚  transactions    â”‚    â”‚ portfolio_       â”‚    â”‚   watchlist        â”‚
-â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚    â”‚ snapshots        â”‚    â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-â”‚ id (PK)         â”‚    â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚    â”‚ id (PK)           â”‚
-â”‚ user_id (FK)    â”‚    â”‚ id (PK)          â”‚    â”‚ user_id (FK)      â”‚
-â”‚ type            â”‚    â”‚ user_id (FK)     â”‚    â”‚ ticker (UQ w/user)â”‚
-â”‚ ticker          â”‚    â”‚ date (UQ w/user) â”‚    â”‚ asset_type        â”‚
-â”‚ asset_type      â”‚    â”‚ total_value_usd  â”‚    â”‚ thesis            â”‚
-â”‚ shares          â”‚    â”‚ stocks_value     â”‚    â”‚ conviction (1-5)  â”‚
-â”‚ price           â”‚    â”‚ crypto_value_usd â”‚    â”‚ category          â”‚
-â”‚ fees            â”‚    â”‚ cash_usd         â”‚    â”‚ dip_threshold     â”‚
-â”‚ amount          â”‚    â”‚ unrealized_pl    â”‚    â”‚ added_at          â”‚
-â”‚ currency        â”‚    â”‚ snapshot_json    â”‚    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-â”‚ notes           â”‚    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-â”‚ date            â”‚
-â”‚ created_at      â”‚          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”˜          â”‚  cash_accounts    â”‚
-         â”‚                   â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-         â”‚ 1:N (optional)    â”‚ id (PK)          â”‚
-         â–¼                   â”‚ user_id (FK)     â”‚
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”          â”‚ currency         â”‚
-â”‚  trade_journal   â”‚          â”‚ balance          â”‚
-â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚          â”‚ updated_at       â”‚
-â”‚ id (PK)         â”‚          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-â”‚ user_id (FK)    â”‚
-â”‚ transaction_id  â”‚          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ ticker          â”‚          â”‚  alerts_log       â”‚
-â”‚ emotion_score   â”‚          â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-â”‚ was_planned     â”‚          â”‚ id (PK)          â”‚
-â”‚ stop_loss_set   â”‚          â”‚ user_id (FK)     â”‚
-â”‚ thesis          â”‚          â”‚ type             â”‚
-â”‚ outcome_notes   â”‚          â”‚ ticker           â”‚
-â”‚ created_at      â”‚          â”‚ message          â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜          â”‚ severity         â”‚
-                             â”‚ sent_telegram    â”‚
-                             â”‚ created_at       â”‚
-                             â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+┌─────────────────┐
+│     users        │
+│─────────────────│
+│ id (PK)         │◄──────────────────────────────────────┐
+│ email (UNIQUE)  │                                        │
+│ display_name    │                                        │
+│ google_id       │                                        │
+│ auth_provider   │                                        │
+│ is_active       │                                        │
+│ created_at      │                                        │
+│ updated_at      │                                        │
+└─────────────────┘                                        │
+         │                                                  │
+         │ 1:N                                              │
+         ▼                                                  │
+┌─────────────────┐    ┌──────────────────┐    ┌──────────┴────────┐
+│  transactions    │    │ portfolio_       │    │   watchlist        │
+│─────────────────│    │ snapshots        │    │───────────────────│
+│ id (PK)         │    │──────────────────│    │ id (PK)           │
+│ user_id (FK)    │    │ id (PK)          │    │ user_id (FK)      │
+│ type            │    │ user_id (FK)     │    │ ticker (UQ w/user)│
+│ ticker          │    │ date (UQ w/user) │    │ asset_type        │
+│ asset_type      │    │ total_value_usd  │    │ thesis            │
+│ shares          │    │ stocks_value     │    │ conviction (1-5)  │
+│ price           │    │ crypto_value_usd │    │ category          │
+│ fees            │    │ cash_usd         │    │ dip_threshold     │
+│ amount          │    │ unrealized_pl    │    │ added_at          │
+│ currency        │    │ snapshot_json    │    └───────────────────┘
+│ notes           │    └──────────────────┘
+│ date            │
+│ created_at      │          ┌──────────────────┐
+└────────┬────────┘          │  cash_accounts    │
+         │                   │──────────────────│
+         │ 1:N (optional)    │ id (PK)          │
+         ▼                   │ user_id (FK)     │
+┌─────────────────┐          │ currency         │
+│  trade_journal   │          │ balance          │
+│─────────────────│          │ updated_at       │
+│ id (PK)         │          └──────────────────┘
+│ user_id (FK)    │
+│ transaction_id  │          ┌──────────────────┐
+│ ticker          │          │  alerts_log       │
+│ emotion_score   │          │──────────────────│
+│ was_planned     │          │ id (PK)          │
+│ stop_loss_set   │          │ user_id (FK)     │
+│ thesis          │          │ type             │
+│ outcome_notes   │          │ ticker           │
+│ created_at      │          │ message          │
+└─────────────────┘          │ severity         │
+                             │ sent_telegram    │
+                             │ created_at       │
+                             └──────────────────┘
 
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ cramer_picks     â”‚    â”‚ geopolitical_events   â”‚    â”‚ holdings_cache       â”‚
-â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚    â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚    â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-â”‚ id (PK)         â”‚    â”‚ id (PK)              â”‚    â”‚ id (PK)             â”‚
-â”‚ ticker          â”‚    â”‚ source               â”‚    â”‚ user_id (FK)        â”‚
-â”‚ recommendation  â”‚    â”‚ source_url           â”‚    â”‚ ticker (UQ w/user)  â”‚
-â”‚ inverse         â”‚    â”‚ title                â”‚    â”‚ asset_type          â”‚
-â”‚ source_title    â”‚    â”‚ summary              â”‚    â”‚ shares              â”‚
-â”‚ source_url      â”‚    â”‚ category             â”‚    â”‚ avg_cost            â”‚
-â”‚ episode_date    â”‚    â”‚ severity             â”‚    â”‚ total_cost          â”‚
-â”‚ fetched_at      â”‚    â”‚ region               â”‚    â”‚ realized_pl         â”‚
-â”‚ UQ(ticker,date) â”‚    â”‚ published_at         â”‚    â”‚ dividends           â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜    â”‚ fetched_at           â”‚    â”‚ currency            â”‚
-                       â”‚ dedup_hash (UNIQUE)  â”‚    â”‚ updated_at          â”‚
-                       â”‚ raw_json (JSONB)     â”‚    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                       â””â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                               â”‚
-                    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-                    â”‚ 1:1      â”‚              â”‚ 1:N
-                    â–¼          â”‚              â–¼
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”      â”‚    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ event_impact_analysis  â”‚      â”‚    â”‚ geopolitical_alerts  â”‚
-â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚      â”‚    â”‚â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚
-â”‚ id (PK)               â”‚      â”‚    â”‚ id (PK)             â”‚
-â”‚ event_id (FK, UNIQUE) â”‚â—„â”€â”€â”€â”€â”€â”˜    â”‚ event_id (FK)       â”‚
-â”‚ impact_score (1-10)   â”‚           â”‚ channel             â”‚
-â”‚ market_direction      â”‚           â”‚ sent_at             â”‚
-â”‚ affected_sectors      â”‚           â”‚ UQ(event_id,channel)â”‚
-â”‚ affected_tickers      â”‚           â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-â”‚ time_horizon          â”‚
-â”‚ reasoning             â”‚
-â”‚ analyzed_at           â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+┌─────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐
+│ cramer_picks     │    │ geopolitical_events   │    │ holdings_cache       │
+│─────────────────│    │──────────────────────│    │─────────────────────│
+│ id (PK)         │    │ id (PK)              │    │ id (PK)             │
+│ ticker          │    │ source               │    │ user_id (FK)        │
+│ recommendation  │    │ source_url           │    │ ticker (UQ w/user)  │
+│ inverse         │    │ title                │    │ asset_type          │
+│ source_title    │    │ summary              │    │ shares              │
+│ source_url      │    │ category             │    │ avg_cost            │
+│ episode_date    │    │ severity             │    │ total_cost          │
+│ fetched_at      │    │ region               │    │ realized_pl         │
+│ UQ(ticker,date) │    │ published_at         │    │ dividends           │
+└─────────────────┘    │ fetched_at           │    │ currency            │
+                       │ dedup_hash (UNIQUE)  │    │ updated_at          │
+                       │ raw_json (JSONB)     │    └─────────────────────┘
+                       └───────┬──────────────┘
+                               │
+                    ┌──────────┼──────────────┐
+                    │ 1:1      │              │ 1:N
+                    ▼          │              ▼
+┌───────────────────────┐      │    ┌─────────────────────┐
+│ event_impact_analysis  │      │    │ geopolitical_alerts  │
+│───────────────────────│      │    │─────────────────────│
+│ id (PK)               │      │    │ id (PK)             │
+│ event_id (FK, UNIQUE) │◄─────┘    │ event_id (FK)       │
+│ impact_score (1-10)   │           │ channel             │
+│ market_direction      │           │ sent_at             │
+│ affected_sectors      │           │ UQ(event_id,channel)│
+│ affected_tickers      │           └─────────────────────┘
+│ time_horizon          │
+│ reasoning             │
+│ analyzed_at           │
+└───────────────────────┘
 ```
 
 ---
@@ -142,12 +142,12 @@ Multi-user identity table. Supports Google OAuth (via `google_id`) and local aut
 
 ### 4.2 `transactions`
 
-**Source of truth** for all portfolio positions. Positions are computed from this table â€” never cached directly in the database.
+**Source of truth** for all portfolio positions. Positions are computed from this table — never cached directly in the database.
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | `SERIAL` | PK | |
-| `user_id` | `INTEGER` | FK â†’ users, NOT NULL, DEFAULT 1 | Owner |
+| `user_id` | `INTEGER` | FK → users, NOT NULL, DEFAULT 1 | Owner |
 | `type` | `TEXT` | NOT NULL, CHECK IN list | BUY, SELL, DEPOSIT, WITHDRAW, DIVIDEND, SPLIT |
 | `ticker` | `TEXT` | | Stock/crypto symbol (e.g., AAPL, BTC) |
 | `asset_type` | `TEXT` | NOT NULL, DEFAULT 'stock', CHECK | stock, crypto, cash |
@@ -167,7 +167,7 @@ Daily portfolio value snapshots for historical charting. One row per user per da
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | `SERIAL` | PK | |
-| `user_id` | `INTEGER` | FK â†’ users, NOT NULL | |
+| `user_id` | `INTEGER` | FK → users, NOT NULL | |
 | `date` | `DATE` | NOT NULL, UNIQUE(user_id, date) | Snapshot date |
 | `total_value_usd` | `NUMERIC(18,2)` | NOT NULL | Total portfolio value |
 | `stocks_value` | `NUMERIC(18,2)` | | Stock positions value |
@@ -183,7 +183,7 @@ Tickers the user is watching but hasn't bought yet. Includes investment thesis a
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | `SERIAL` | PK | |
-| `user_id` | `INTEGER` | FK â†’ users, NOT NULL | |
+| `user_id` | `INTEGER` | FK → users, NOT NULL | |
 | `ticker` | `TEXT` | NOT NULL, UNIQUE(user_id, ticker) | Symbol |
 | `asset_type` | `TEXT` | NOT NULL, DEFAULT 'stock' | |
 | `thesis` | `TEXT` | | Investment thesis |
@@ -194,12 +194,12 @@ Tickers the user is watching but hasn't bought yet. Includes investment thesis a
 
 ### 4.5 `holdings_cache`
 
-**Optional materialized cache** of current positions. NOT the source of truth â€” always recomputed from `transactions`. Useful for fast dashboard loads without recomputing FIFO on every request.
+**Optional materialized cache** of current positions. NOT the source of truth — always recomputed from `transactions`. Useful for fast dashboard loads without recomputing FIFO on every request.
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | `SERIAL` | PK | |
-| `user_id` | `INTEGER` | FK â†’ users, NOT NULL | |
+| `user_id` | `INTEGER` | FK → users, NOT NULL | |
 | `ticker` | `TEXT` | NOT NULL, UNIQUE(user_id, ticker) | |
 | `asset_type` | `TEXT` | NOT NULL, DEFAULT 'stock' | |
 | `shares` | `NUMERIC(18,8)` | NOT NULL, DEFAULT 0 | Current share count |
@@ -218,7 +218,7 @@ Supporting tables for trade psychology tracking, alert history, and cash balance
 
 Inverse Cramer tracker. Stores Jim Cramer's Lightning Round recommendations with their inverse signal.
 
-- **Dedup:** `UNIQUE(ticker, episode_date)` â€” one pick per ticker per episode.
+- **Dedup:** `UNIQUE(ticker, episode_date)` — one pick per ticker per episode.
 - **Upsert:** `ON CONFLICT ... DO UPDATE` overwrites if a newer extraction provides updated data.
 
 ### 4.8 `geopolitical_events` + `event_impact_analysis` + `geopolitical_alerts`
@@ -235,7 +235,7 @@ Geopolitical War Room tables. Events are ingested from RSS/GDELT, deduplicated v
 
 ### 5.1 Transaction-Based Position Model
 
-Positions are **never stored** â€” they are always computed at query time from the `transactions` table using FIFO cost basis. This eliminates stale-state bugs and ensures the transaction ledger is always the single source of truth.
+Positions are **never stored** — they are always computed at query time from the `transactions` table using FIFO cost basis. This eliminates stale-state bugs and ensures the transaction ledger is always the single source of truth.
 
 **Trade-off:** CPU cost scales with transaction count (~50ms for 1000 transactions). For the current scale (<100 transactions), this is negligible. The `holdings_cache` table exists as an escape hatch for when this becomes a concern.
 
@@ -245,14 +245,14 @@ All financial values use `NUMERIC(18,8)` instead of `REAL`/`FLOAT` to avoid floa
 
 ### 5.3 Multi-User Ready Schema
 
-Every user-scoped table includes a `user_id` FK with `DEFAULT 1` for backward compatibility. The `users` table supports Google OAuth (`google_id` column) and soft-delete (`is_active`). Adding authentication requires only a middleware layer â€” no schema changes.
+Every user-scoped table includes a `user_id` FK with `DEFAULT 1` for backward compatibility. The `users` table supports Google OAuth (`google_id` column) and soft-delete (`is_active`). Adding authentication requires only a middleware layer — no schema changes.
 
 ### 5.4 JSONB for Semi-Structured Data
 
 PostgreSQL JSONB is used for:
-- `portfolio_snapshots.snapshot_json` â€” flexible snapshot metadata
-- `geopolitical_events.raw_json` â€” raw RSS/GDELT source data
-- `event_impact_analysis.affected_sectors/tickers` â€” variable-length arrays
+- `portfolio_snapshots.snapshot_json` — flexible snapshot metadata
+- `geopolitical_events.raw_json` — raw RSS/GDELT source data
+- `event_impact_analysis.affected_sectors/tickers` — variable-length arrays
 
 This avoids the need for junction tables while maintaining queryability via PostgreSQL's `@>`, `?`, and `->` operators.
 
@@ -291,9 +291,9 @@ All timestamps use `TIMESTAMPTZ` (timestamp with timezone) instead of SQLite's T
 
 The migration from SQLite to PostgreSQL involved:
 
-1. **Syntax changes:** `AUTOINCREMENT` â†’ `SERIAL`, `datetime('now')` â†’ `NOW()`, `INSERT OR REPLACE` â†’ `ON CONFLICT ... DO UPDATE`, `INSERT OR IGNORE` â†’ `ON CONFLICT ... DO NOTHING`
+1. **Syntax changes:** `AUTOINCREMENT` → `SERIAL`, `datetime('now')` → `NOW()`, `INSERT OR REPLACE` → `ON CONFLICT ... DO UPDATE`, `INSERT OR IGNORE` → `ON CONFLICT ... DO NOTHING`
 2. **Async conversion:** All database operations changed from synchronous (better-sqlite3) to async (pg Pool)
-3. **Type upgrades:** `REAL` â†’ `NUMERIC(18,8)`, `TEXT` dates â†’ `TIMESTAMPTZ`/`DATE`, `TEXT` JSON â†’ `JSONB`
+3. **Type upgrades:** `REAL` → `NUMERIC(18,8)`, `TEXT` dates → `TIMESTAMPTZ`/`DATE`, `TEXT` JSON → `JSONB`
 4. **Schema additions:** `users` table, `user_id` FKs, `holdings_cache` table
 
 ### Future Migrations

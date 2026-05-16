@@ -1,4 +1,4 @@
-﻿# GunVest â€” System Architecture
+# GunVest — System Architecture
 
 **Version:** 1.3
 **Author:** Example User
@@ -8,24 +8,24 @@
 
 ## 1. System Overview
 
-GunVest is a personal investment portfolio management system designed to track a multi-asset portfolio (US equities + crypto) from $10,000 to a $1M target. It provides real-time monitoring, behavioral guardrails, and push notifications â€” purpose-built for a single user operating from the Thailand timezone (UTC+7) who cannot monitor US markets past 11 PM local time.
+GunVest is a personal investment portfolio management system designed to track a multi-asset portfolio (US equities + crypto) from $10,000 to a $1M target. It provides real-time monitoring, behavioral guardrails, and push notifications — purpose-built for a single user operating from the Thailand timezone (UTC+7) who cannot monitor US markets past 11 PM local time.
 
 ### Core Capabilities
 
-1. **Portfolio Management** â€” Transaction-based ledger with FIFO cost basis computation, CRUD for buys/sells/deposits/withdrawals, position-level and portfolio-level P&L.
-2. **Market Data** â€” Real-time (5-minute polling) prices from Yahoo Finance and CoinGecko, macro indicators (VIX, yields, commodities).
-3. **Sentiment Analysis** â€” Composite scoring from three sources: Finnhub news sentiment, StockTwits social data, Reddit keyword analysis.
-4. **Behavioral System** â€” Pre-trade checklist enforcement, lessons database, identity affirmations, trim/stop-loss rule engine.
-5. **Notifications** â€” Telegram bot with command interface and proactive alerts for price drops, trim triggers, earnings dates, and geopolitical threat escalations.
-6. **Macro Intelligence** â€” Risk environment classification (LOW/MODERATE/HIGH/EXTREME), yield curve analysis, Fed Watch integration.
-7. **Geopolitical War Room** â€” Near-real-time monitoring of government RSS feeds, global news sources, and GDELT conflict data. AI-powered impact scoring, threat-level computation, and Telegram alerts for high-severity events.
-8. **Inverse Cramer** â€” Automated extraction of Jim Cramer's Mad Money Lightning Round picks via YouTube API + Gemini AI. Tracks his recommendations and surfaces the inverse signal as a contrarian indicator.
+1. **Portfolio Management** — Transaction-based ledger with FIFO cost basis computation, CRUD for buys/sells/deposits/withdrawals, position-level and portfolio-level P&L.
+2. **Market Data** — Real-time (5-minute polling) prices from Yahoo Finance and CoinGecko, macro indicators (VIX, yields, commodities).
+3. **Sentiment Analysis** — Composite scoring from three sources: Finnhub news sentiment, StockTwits social data, Reddit keyword analysis.
+4. **Behavioral System** — Pre-trade checklist enforcement, lessons database, identity affirmations, trim/stop-loss rule engine.
+5. **Notifications** — Telegram bot with command interface and proactive alerts for price drops, trim triggers, earnings dates, and geopolitical threat escalations.
+6. **Macro Intelligence** — Risk environment classification (LOW/MODERATE/HIGH/EXTREME), yield curve analysis, Fed Watch integration.
+7. **Geopolitical War Room** — Near-real-time monitoring of government RSS feeds, global news sources, and GDELT conflict data. AI-powered impact scoring, threat-level computation, and Telegram alerts for high-severity events.
+8. **Inverse Cramer** — Automated extraction of Jim Cramer's Mad Money Lightning Round picks via YouTube API + Gemini AI. Tracks his recommendations and surfaces the inverse signal as a contrarian indicator.
 
 ---
 
 ## 2. Architecture Style
 
-**Monolithic, layered architecture** with a clean service boundary pattern. This is intentional â€” a single-user system does not benefit from microservice overhead. The architecture is structured to allow future extraction of services if needed.
+**Monolithic, layered architecture** with a clean service boundary pattern. This is intentional — a single-user system does not benefit from microservice overhead. The architecture is structured to allow future extraction of services if needed.
 ```mermaid
 graph TD
     %% --- Client Layer ---
@@ -171,7 +171,7 @@ event_impact_analysis   -- AI/keyword market-impact scores (JSONB sectors/ticker
 geopolitical_alerts     -- Telegram alert dedup tracking
 ```
 
-The `transactions` table is the source of truth. Portfolio positions are never stored directly â€” they are always computed from the transaction history using FIFO cost basis. This ensures consistency: you can never have a "phantom share" that doesn't trace back to a buy transaction.
+The `transactions` table is the source of truth. Portfolio positions are never stored directly — they are always computed from the transaction history using FIFO cost basis. This ensures consistency: you can never have a "phantom share" that doesn't trace back to a buy transaction.
 
 **Key PostgreSQL features used:**
 - `NUMERIC(18,8)` for financial precision (no floating-point rounding)
@@ -193,47 +193,47 @@ Where `type` is one of: `BUY`, `SELL`, `DEPOSIT`, `WITHDRAW`, `DIVIDEND`, `SPLIT
 
 ```
 App (BrowserRouter)
-â””â”€â”€ Layout
-    â”œâ”€â”€ Sidebar (NavLink for each route)
-    â””â”€â”€ Outlet
-        â”œâ”€â”€ Overview        (/)
-        â”œâ”€â”€ Holdings        (/holdings)
-        â”œâ”€â”€ Portfolio       (/portfolio)
-        â”œâ”€â”€ Macro           (/macro)
-        â”œâ”€â”€ War Room        (/war-room)   â† geopolitical intelligence dashboard
-        â”œâ”€â”€ News            (/news)
-        â”œâ”€â”€ Sentiment       (/sentiment)
-        â”œâ”€â”€ Watchlist       (/watchlist)
-        â”œâ”€â”€ Earnings        (/earnings)
-        â”œâ”€â”€ Lessons         (/lessons)
-        â”œâ”€â”€ Checklist       (/checklist)
-        â””â”€â”€ Inverse Cramer  (/inverse-cramer)
+└── Layout
+    ├── Sidebar (NavLink for each route)
+    └── Outlet
+        ├── Overview        (/)
+        ├── Holdings        (/holdings)
+        ├── Portfolio       (/portfolio)
+        ├── Macro           (/macro)
+        ├── War Room        (/war-room)   ← geopolitical intelligence dashboard
+        ├── News            (/news)
+        ├── Sentiment       (/sentiment)
+        ├── Watchlist       (/watchlist)
+        ├── Earnings        (/earnings)
+        ├── Lessons         (/lessons)
+        ├── Checklist       (/checklist)
+        └── Inverse Cramer  (/inverse-cramer)
 ```
 
 **War Room layout pattern:** Uses a sticky left panel (300px, `self-start sticky top-6`) alongside a scrollable right content area. The outer scroll container uses `style={{ height: 0 }}` combined with `flex-1 overflow-y-auto` on the same element so the browser has a bounded height reference for sticky positioning to work correctly inside a flex parent.
 
 **Key design decisions:**
 
-- **No global state manager** (Redux/Zustand) â€” each page fetches its own data via `useApi` hook. This keeps pages independent and simplifies reasoning. If shared state becomes needed later, introduce Zustand.
-- **API client** (`api/client.js`) â€” thin fetch wrapper. No Axios dependency. Handles JSON serialization, error extraction, and base URL prefixing.
-- **`useApi` hook** â€” generic data-fetching hook with configurable polling interval. Returns `{ data, loading, error, refetch }`. Polling intervals are page-specific (60s for portfolio, 120s for market, 300s for news).
-- **`useSocket` hook** â€” connects to Socket.io on mount, tracks `connected` state and `lastUpdate` timestamp from portfolio broadcasts.
+- **No global state manager** (Redux/Zustand) — each page fetches its own data via `useApi` hook. This keeps pages independent and simplifies reasoning. If shared state becomes needed later, introduce Zustand.
+- **API client** (`api/client.js`) — thin fetch wrapper. No Axios dependency. Handles JSON serialization, error extraction, and base URL prefixing.
+- **`useApi` hook** — generic data-fetching hook with configurable polling interval. Returns `{ data, loading, error, refetch }`. Polling intervals are page-specific (60s for portfolio, 120s for market, 300s for news).
+- **`useSocket` hook** — connects to Socket.io on mount, tracks `connected` state and `lastUpdate` timestamp from portfolio broadcasts.
 
 ### 3.4 Real-Time Data Flow
 
 ```
 [Cron Job: every 5 min]
-    â”‚
-    â–¼
+    │
+    ▼
 priceService.getStockPrices()
-    â”‚
-    â–¼
+    │
+    ▼
 portfolioService.getPortfolioSnapshot()
-    â”‚
-    â–¼
+    │
+    ▼
 io.emit('portfolio_broadcast', snapshot)
-    â”‚
-    â–¼
+    │
+    ▼
 [All connected React clients receive update via useSocket hook]
 ```
 
@@ -242,23 +242,23 @@ Additionally, clients can request on-demand updates via Socket.io events: `reque
 ### 3.6 Geopolitical Monitoring Pipeline
 
 ```
-[Cron: gov sources every 5 min]  â†’  geopoliticalService.fetchAndStoreEvents('gov')
-[Cron: world sources every 10 min] â†’ geopoliticalService.fetchAndStoreEvents('world')
-[Cron: trump sources every 15 min] â†’ geopoliticalService.fetchAndStoreEvents('trump')
-    â”‚
-    â–¼ (all three paths merge into PostgreSQL with SHA256 dedup)
+[Cron: gov sources every 5 min]  →  geopoliticalService.fetchAndStoreEvents('gov')
+[Cron: world sources every 10 min] → geopoliticalService.fetchAndStoreEvents('world')
+[Cron: trump sources every 15 min] → geopoliticalService.fetchAndStoreEvents('trump')
+    │
+    ▼ (all three paths merge into PostgreSQL with SHA256 dedup)
 geopolitical_events table
-    â”‚
-    â–¼ [Cron: hourly]
+    │
+    ▼ [Cron: hourly]
 impactAnalysisService.analyzeAndStore(unanalyzedEvents)
-    â”‚  â”œâ”€â”€ Gemini AI batch prompt â†’ structured JSON array
-    â”‚  â””â”€â”€ keyword fallback â†’ deterministic scoring
-    â–¼
+    │  ├── Gemini AI batch prompt → structured JSON array
+    │  └── keyword fallback → deterministic scoring
+    ▼
 event_impact_analysis table
-    â”‚
-    â”œâ”€â”€ Unalerted events with score â‰¥ 7 â†’ telegramService.sendGeopoliticalAlert()
-    â”‚                                    â†’ geopolitical_alerts (dedup by event_id+channel)
-    â””â”€â”€ Socket.io broadcastGeopoliticalUpdate() â†’ all connected clients
+    │
+    ├── Unalerted events with score ≥ 7 → telegramService.sendGeopoliticalAlert()
+    │                                    → geopolitical_alerts (dedup by event_id+channel)
+    └── Socket.io broadcastGeopoliticalUpdate() → all connected clients
 ```
 
 **SHA256 deduplication:** `dedup_hash = SHA256(title|source)` stored as `UNIQUE` in PostgreSQL. Duplicate events from repeated RSS polls are silently ignored via `ON CONFLICT DO NOTHING`.
@@ -271,27 +271,27 @@ event_impact_analysis table
 | `world` | Al Jazeera, BBC World, NPR, GDELT JSON API |
 | `trump` | trumpstruth.org (Truth Social mirror), Google News RSS (Trump query) |
 
-**Threat level algorithm:** Weighted score from recent events â†’ `criticalÃ—10 + highÃ—5 + mediumÃ—2 + lowÃ—0.5`. Maps to: LOW (<10), ELEVATED (10-24), HIGH (25-49), SEVERE (50-79), CRITICAL (â‰¥80).
+**Threat level algorithm:** Weighted score from recent events → `critical×10 + high×5 + medium×2 + low×0.5`. Maps to: LOW (<10), ELEVATED (10-24), HIGH (25-49), SEVERE (50-79), CRITICAL (≥80).
 
 ### 3.7 Inverse Cramer Pipeline
 
 ```
-[Cron: daily â€” YouTube Data API]
-    â”‚
-    â–¼
+[Cron: daily — YouTube Data API]
+    │
+    ▼
 Search Mad Money Lightning Round videos (last 7 days)
-    â”‚
-    â–¼
+    │
+    ▼
 Fetch video transcripts / descriptions
-    â”‚
-    â–¼
-Gemini AI extraction â†’ [{ticker, recommendation: BUY|SELL|HOLD}]
-    â”‚
-    â–¼
+    │
+    ▼
+Gemini AI extraction → [{ticker, recommendation: BUY|SELL|HOLD}]
+    │
+    ▼
 cramer_picks table (dedup by hash)
-    â”‚
-    â–¼
-/api/cramer â†’ {picks, stats} (inverseSignal = BUYâ†’SELL, SELLâ†’BUY, HOLDâ†’HOLD)
+    │
+    ▼
+/api/cramer → {picks, stats} (inverseSignal = BUY→SELL, SELL→BUY, HOLD→HOLD)
 ```
 
 If `YOUTUBE_API_KEY` is not set, the service falls back to a static seed dataset of recent known picks.
@@ -300,22 +300,22 @@ If `YOUTUBE_API_KEY` is not set, the service falls back to a static seed dataset
 
 ```
 [Cron: price check every 5 min]
-    â”‚
-    â”œâ”€â”€ Daily drop > 5%?  â”€â”€â†’ Telegram alert
-    â”œâ”€â”€ Position +50%?    â”€â”€â†’ Trim reminder
-    â”œâ”€â”€ Stop-loss breach? â”€â”€â†’ Warning alert
-    â””â”€â”€ Earnings in 3d?   â”€â”€â†’ Heads-up alert
+    │
+    ├── Daily drop > 5%?  ──→ Telegram alert
+    ├── Position +50%?    ──→ Trim reminder
+    ├── Stop-loss breach? ──→ Warning alert
+    └── Earnings in 3d?   ──→ Heads-up alert
 
 [Cron: daily at 7 AM UTC+7]
-    â”‚
-    â””â”€â”€ Morning brief: portfolio summary, top movers, market overview
+    │
+    └── Morning brief: portfolio summary, top movers, market overview
 ```
 
 ---
 
 ## 4. External API Strategy
 
-All external APIs are free tier with no billing. The system is designed with **graceful degradation** â€” every service has a mock data fallback that activates when:
+All external APIs are free tier with no billing. The system is designed with **graceful degradation** — every service has a mock data fallback that activates when:
 
 - The API key is not configured
 - The API returns an error or rate limit
@@ -365,7 +365,7 @@ If exposing to the internet (not recommended without auth), add at minimum: HTTP
 | API response (uncached) | 200-800ms | External API round-trip |
 | Frontend initial load | ~150KB gzipped | Vite tree-shaking, React + Recharts |
 | PostgreSQL query time | <5ms | For 200-300 transactions (pool overhead) |
-| WebSocket broadcast | <10ms | Server â†’ all connected clients |
+| WebSocket broadcast | <10ms | Server → all connected clients |
 | Memory footprint | ~80MB | Node.js heap with cache |
 
 The system is designed for a portfolio of <50 positions and <1000 transactions. PostgreSQL handles this comfortably with the existing indexes. The connection pool (max 10) supports concurrent API requests, cron jobs, and WebSocket handlers.
@@ -397,7 +397,7 @@ graph LR
     class Postgres database;
 ```
 
-### Production (Oracle Cloud Always Free â€” ARM64 VM) (TO BE UPDATED)
+### Production (Oracle Cloud Always Free — ARM64 VM) (TO BE UPDATED)
 
 ```mermaid
 graph TD
@@ -457,24 +457,24 @@ See [ADR-010](ADR-010-oracle-cloud-deployment.md), [ADR-011](ADR-011-cloudflare-
 
 These are explicitly designed-for but not yet implemented:
 
-1. **Authentication** â€” Add Passport.js with Google OAuth strategy. The `users` table already has `google_id` and `auth_provider` columns ready. Add JWT/session middleware to protect API routes.
-2. **Multi-user** â€” The PostgreSQL schema already includes `user_id` FKs on all user-scoped tables. The service layer needs tenant isolation (pass `userId` to all queries).
-3. **State management** â€” If cross-page shared state becomes necessary (e.g., a global notification center), introduce Zustand. The `useApi` hook pattern is compatible.
-4. **Additional data sources** â€” The service layer pattern makes it trivial to add new providers (e.g., Alpha Vantage for fundamentals, SEC EDGAR for filings).
-5. **Mobile app** â€” The REST API is already clean enough to back a React Native or Flutter client.
-6. **AI-powered insights** â€” The `/api/macro` and `/api/sentiment` endpoints already provide structured data suitable for LLM summarization.
-7. **Backtesting** â€” The transaction-based model supports "what-if" analysis by replaying modified transaction sequences.
+1. **Authentication** — Add Passport.js with Google OAuth strategy. The `users` table already has `google_id` and `auth_provider` columns ready. Add JWT/session middleware to protect API routes.
+2. **Multi-user** — The PostgreSQL schema already includes `user_id` FKs on all user-scoped tables. The service layer needs tenant isolation (pass `userId` to all queries).
+3. **State management** — If cross-page shared state becomes necessary (e.g., a global notification center), introduce Zustand. The `useApi` hook pattern is compatible.
+4. **Additional data sources** — The service layer pattern makes it trivial to add new providers (e.g., Alpha Vantage for fundamentals, SEC EDGAR for filings).
+5. **Mobile app** — The REST API is already clean enough to back a React Native or Flutter client.
+6. **AI-powered insights** — The `/api/macro` and `/api/sentiment` endpoints already provide structured data suitable for LLM summarization.
+7. **Backtesting** — The transaction-based model supports "what-if" analysis by replaying modified transaction sequences.
 
 ---
 
 ## 9. Known Limitations
 
-- **No real after-hours data** â€” Yahoo Finance v8 provides limited pre/post-market quotes. The system reflects closing prices during off-hours.
-- **Sentiment scoring is heuristic** â€” The composite score weights (40/40/20) are tuned empirically, not ML-trained.
-- **No order execution** â€” GunVest is monitoring and advisory only. No broker integration for automatic trades.
-- **Single timezone assumption** â€” Cron jobs and daily briefs assume UTC+7. Adjust in `cronJobs.js` if relocating.
-- **PostgreSQL dependency** â€” Requires a running PostgreSQL instance. Mitigated by Docker Compose (production) which bundles PostgreSQL as a container alongside the app.
-- **Geopolitical keyword classification is coarse** â€” The two-tier (keyword + Gemini) system is effective for broad categorisation but may misclassify ambiguous headlines. Gemini enrichment runs hourly, so new events show keyword-only scores for up to 59 minutes.
-- **RSS feed reliability** â€” Government RSS feeds occasionally return 404/503 or change URLs without notice. Each source failure is logged and skipped gracefully; the system never fails globally due to one bad source.
-- **Cramer picks require YouTube API key** â€” Without `YOUTUBE_API_KEY`, the Inverse Cramer page shows only the static seed data. The YouTube free tier (10,000 units/day) is sufficient for daily polling of one channel.
-- **Truth Social mirror dependency** â€” `trumpstruth.org` is a third-party mirror. If it goes offline, Trump Social posts are unavailable; White House and Google News RSS still cover executive actions.
+- **No real after-hours data** — Yahoo Finance v8 provides limited pre/post-market quotes. The system reflects closing prices during off-hours.
+- **Sentiment scoring is heuristic** — The composite score weights (40/40/20) are tuned empirically, not ML-trained.
+- **No order execution** — GunVest is monitoring and advisory only. No broker integration for automatic trades.
+- **Single timezone assumption** — Cron jobs and daily briefs assume UTC+7. Adjust in `cronJobs.js` if relocating.
+- **PostgreSQL dependency** — Requires a running PostgreSQL instance. Mitigated by Docker Compose (production) which bundles PostgreSQL as a container alongside the app.
+- **Geopolitical keyword classification is coarse** — The two-tier (keyword + Gemini) system is effective for broad categorisation but may misclassify ambiguous headlines. Gemini enrichment runs hourly, so new events show keyword-only scores for up to 59 minutes.
+- **RSS feed reliability** — Government RSS feeds occasionally return 404/503 or change URLs without notice. Each source failure is logged and skipped gracefully; the system never fails globally due to one bad source.
+- **Cramer picks require YouTube API key** — Without `YOUTUBE_API_KEY`, the Inverse Cramer page shows only the static seed data. The YouTube free tier (10,000 units/day) is sufficient for daily polling of one channel.
+- **Truth Social mirror dependency** — `trumpstruth.org` is a third-party mirror. If it goes offline, Trump Social posts are unavailable; White House and Google News RSS still cover executive actions.

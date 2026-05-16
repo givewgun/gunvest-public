@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Seed database with example transactions.
  * Run: npm run db:seed
  *

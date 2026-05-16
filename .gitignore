@@ -39,4 +39,3 @@ gateway/.env
 # Private overrides (never commit real data)
 backend/src/config/portfolio.local.js
 backend/src/db/seed.local.js
-
